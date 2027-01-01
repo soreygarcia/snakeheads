@@ -14,7 +14,9 @@ export function exampleProject(lang: Example['lang'], now = Date.now()): Project
     const when = now - hoursAgo * HOUR;
     const answer = exampleAnswer(q, example, when);
     if (!answer.ok) throw new Error(answer.code);
-    return { users: answer.users ?? [], next: answer.next ?? null, at: new Date(when).toISOString() };
+    const users = answer.users ?? [];
+    if (q.op !== 'connect') project.spending.push({ at: new Date(when).toISOString(), kind: q.op, profiles: users.length, usd: users.length * project.settings.pricePerProfile, about: 'id' in q ? q.id : users[0]?.id });
+    return { users, next: answer.next ?? null, at: new Date(when).toISOString() };
   };
   const look = (hoursAgo: number, id: string) => {
     const a = ask(hoursAgo, { op: 'user', id, bearer: '' });

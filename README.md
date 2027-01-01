@@ -185,6 +185,10 @@ Los filtros están en dos menús. **Todas las cuentas** deja ver solo los seguid
 
 Arrastra sobre un gráfico para elegir un grupo (con Shift agregas más). El grupo sigue elegido en los otros gráficos y puedes ponerle categorías tuyas. La lista de abajo se ordena al pulsar cada título. Un patrón es una pista para mirar mejor, no una prueba, y los seguidores que trajiste no representan a todos.
 
+### Historial de gasto
+
+El botón del reloj, junto al gasto de la sesión, muestra lo que ha costado el proyecto: el **total**, por **tipo de consulta** (seguidores, seguidos, reposts, perfiles sueltos) y por **fecha**. Pulsa un día para ver cada consulta. Se guarda en el archivo del proyecto, y “Deshacer” no lo borra. Cada archivo lleva solo su propio gasto. Si tu archivo es anterior a esta función, la app calcula lo pasado con las fechas que ya tenía.
+
 ### Para no pagar dos veces
 
 - Cada consulta pide todos los datos públicos del perfil que X da por el mismo precio. Si un perfil vuelve a llegar con cambios, el panel muestra qué cambió entre las dos fechas.

@@ -2,7 +2,7 @@ import { askX, postProblemText, problemText, type Answer, type Question } from '
 import { decryptCredentials, decryptFile, FileError, fileName, parse, serialize, type Credentials } from './data/file';
 import type { Box } from './data/crypto';
 import { Gate, type Endpoint, type Refusal } from './data/gate';
-import { askedAt, cleanSettings, pageOf, type Post, type Profile, type Project, type Settings, type Side } from './data/model';
+import { askedAt, cleanSettings, pageOf, type Post, type Profile, type Project, type Settings, type Side, type Spend } from './data/model';
 import { broughtOf, emptyProject, findByUsername, mergeSide, restart, mergeLookup, noteFollows, removeNoted, mergeReposts, parseUsername, projectFrom, removeProfile, replaceCategories } from './data/project';
 import { DEFAULT_VISIBILITY, selectVisible } from './graph/depth';
 import { GraphIndex, nodeName, postNodeId } from './graph/graph';
@@ -28,6 +28,7 @@ import { NavBar, type History } from './ui/nav';
 import { postPanel, postsDialog } from './ui/posts';
 import { SearchPalette } from './ui/search';
 import { createThemeToggle, savedTheme } from './ui/theme';
+import { spendingDialog } from './ui/spending';
 import { toast } from './ui/toast';
 
 const UNDO_LIMIT = 50;
@@ -116,6 +117,8 @@ export class App {
   private titleButton!: HTMLButtonElement;
   private dirtyEl!: HTMLElement;
   private sessionEl!: HTMLButtonElement;
+  /** Spent looking for the profile of a new project, until there is one to keep it in. */
+  private unfiled: Spend[] = [];
   private undoButton!: HTMLButtonElement;
   private redoButton!: HTMLButtonElement;
   private legendEl!: HTMLElement;
@@ -172,6 +175,7 @@ export class App {
       h('div', { class: 'title-group map-only' }, this.titleButton, this.dirtyEl),
       h('div', { class: 'topbar-spacer' }),
       this.sessionEl,
+      button('history', t('Spending history', 'Historial de gasto'), () => this.project && spendingDialog(this.project), 'map-only'),
       h('div', { class: 'topbar-search map-only' }, h('button', { class: 'search-trigger', type: 'button', 'aria-label': t('Search profiles', 'Buscar perfiles'), onclick: () => this.search.open() }, icon('search', 16), h('span', { class: 'search-trigger-text' }, t('Search…', 'Buscar…')), h('kbd', {}, '/'))),
       h(
         'div',
@@ -782,6 +786,8 @@ export class App {
     to.push({ project: this.project, rev: this.rev });
     // Limits are about spending: undoing a change on the map never brings back older ones.
     next.project.settings = this.project.settings;
+    // And what was paid stays paid.
+    next.project.spending = this.project.spending;
     this.project = next.project;
     this.rev = next.rev;
     this.editingNotes = false;
@@ -847,7 +853,7 @@ export class App {
   // ------------------------------------------------------------------ Asking X
 
   /** One request, sent only from here and only after a click. */
-  private async request(endpoint: Endpoint, question: Question, most: number, settings = this.project?.settings ?? cleanSettings(undefined)): Promise<Answer> {
+  private async request(endpoint: Endpoint, question: Question, most: number, settings = this.project?.settings ?? cleanSettings(undefined), spending = this.project?.spending): Promise<Answer> {
     // The same one to the end, whatever gets opened meanwhile.
     const gate = this.gate;
     const example = this.project?.example;
@@ -863,6 +869,15 @@ export class App {
       const returned = answer.ok ? (answer.users?.length ?? 0) : answer.code === 'timeout' ? most : 0;
       const tooMany = !answer.ok && answer.code === 'too-many';
       gate.finish(endpoint, returned, settings, answer.limit || tooMany ? { remaining: answer.limit?.remaining ?? null, resetAt: answer.limit?.resetAt ?? null, tooMany } : undefined);
+      if (endpoint !== 'connect' && returned) {
+        const about = 'id' in question ? question.id : answer.ok ? answer.users?.[0]?.id : undefined;
+        spending?.push({ at: new Date().toISOString(), kind: endpoint, profiles: returned, usd: returned * settings.pricePerProfile, ...(about ? { about } : {}), ...(answer.ok ? {} : { unsure: true as const }) });
+        // Not in the saved file yet, whatever Undo brings back.
+        if (spending && spending === this.project?.spending) {
+          for (const snapshot of [...this.undoStack, ...this.redoStack]) snapshot.rev = ++this.revSeq;
+          this.rev = ++this.revSeq;
+        }
+      }
       // X no longer accepts this access: the next click asks to connect again.
       if (!answer.ok && answer.code === 'bad-credentials' && endpoint !== 'connect' && !example) {
         this.bearer = null;
@@ -971,15 +986,15 @@ export class App {
         // Already in the open project: use that instead of paying for it again.
         const known = this.project && findByUsername(this.project, username);
         if (known) {
-          this.setProject(projectFrom(this.project!, known.id, settings), 'unsaved');
+          this.setProject({ ...projectFrom(this.project!, known.id, settings), spending: this.unfiled.splice(0) }, 'unsaved');
           toast(t(`Nothing was requested: you already had @${known.username}, from ${formatDateTime(known.fetchedAt)}.`, `No se consultó nada: ya tenías a @${known.username}, con datos del ${formatDateTime(known.fetchedAt)}.`), undefined, 9000);
           return null;
         }
         const refusal = await this.ready('user', 1, settings);
         if (refusal) return this.refusalText(refusal);
-        const answer = await this.request('user', { op: 'user', username, bearer: this.bearer ?? '' }, 1, settings);
+        const answer = await this.request('user', { op: 'user', username, bearer: this.bearer ?? '' }, 1, settings, this.unfiled);
         if (!answer.ok) return this.failure(answer, 'user');
-        const project = emptyProject(settings);
+        const project = { ...emptyProject(settings), spending: this.unfiled.splice(0) };
         mergeLookup(project, answer.users ?? [], new Date().toISOString());
         project.head = project.profiles[0].id;
         project.title = `@${project.profiles[0].username}`;
@@ -1245,6 +1260,7 @@ export class App {
     limitsDialog({
       settings: this.project.settings,
       used: this.sessionUsed(),
+      onHistory: () => this.project && spendingDialog(this.project),
       connected: !!this.bearer,
       hasKeys: !this.project.example && !!(this.keys || this.bearer),
       onSave: (settings) => {

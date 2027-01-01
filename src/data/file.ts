@@ -1,5 +1,6 @@
 import { isBox, seal, unseal, type Box } from './crypto';
-import { cleanSettings, followKey, FORMAT, FORMAT_ENCRYPTED, FORMAT_VERSION, type Example, type Extra, type Follow, type FollowerPage, type Past, type Post, type Profile, type Project } from './model';
+import { cleanSettings, followKey, FORMAT, FORMAT_ENCRYPTED, FORMAT_VERSION, type Example, type Extra, type Follow, type FollowerPage, type Past, type Post, type Profile, type Project, type Spend } from './model';
+import { estimateSpending, SPEND_KINDS } from './spending';
 
 /** The person's own X app keys (Consumer Key and Consumer Key Secret). */
 /** The app's two keys or, when X gives an app no such keys, its Bearer Token. */
@@ -37,6 +38,7 @@ function plainObject(project: Project) {
     profiles: project.profiles,
     follows: project.follows,
     posts: project.posts,
+    spending: project.spending,
   };
 }
 
@@ -126,6 +128,19 @@ function readExample(v: unknown): { example?: Example } {
   return { example: { at: date(x.at) ?? new Date(0).toISOString(), lang: x.lang === 'es' ? 'es' : 'en' } };
 }
 
+function readSpending(v: unknown[]): Spend[] {
+  return list(v)
+    .flatMap((x): Spend[] => {
+      const at = date(x.at);
+      const kind = SPEND_KINDS.find((k) => k === x.kind);
+      const usd = typeof x.usd === 'number' && Number.isFinite(x.usd) && x.usd >= 0 ? x.usd : null;
+      if (!at || !kind || usd === null) return [];
+      const about = str(x.about, 30);
+      return [{ at, kind, profiles: count(x.profiles) ?? 0, usd, ...(about ? { about } : {}), ...(x.unsure === true ? { unsure: true as const } : {}), ...(x.guess === true ? { guess: true as const } : {}) }];
+    })
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+}
+
 /** Keeps only what has the right shape: files can come from other people. */
 function readProject(raw: Record<string, unknown>): Project {
   if (!Array.isArray(raw.profiles)) throw new FileError('damaged');
@@ -187,7 +202,7 @@ function readProject(raw: Record<string, unknown>): Project {
     });
   }
   const head = str(raw.head, 30);
-  return {
+  const project = {
     ...readExample(raw.example),
     title: str(raw.title, 200),
     head: profiles.has(head) ? head : (profiles.keys().next().value ?? null),
@@ -197,6 +212,8 @@ function readProject(raw: Record<string, unknown>): Project {
     follows: [...follows.values()],
     posts: [...posts.values()],
   };
+  // Files from before the history: as much of it as their dates show.
+  return { ...project, spending: Array.isArray(raw.spending) ? readSpending(raw.spending) : estimateSpending(project) };
 }
 
 export function fileName(project: Project, now = new Date()): string {

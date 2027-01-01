@@ -395,7 +395,7 @@ export function noteDialog(o: { from: string; others: string[]; add: (other: str
   });
 }
 
-export function limitsDialog(o: { settings: Settings; used: string; connected: boolean; hasKeys: boolean; onSave: (s: Settings) => void; onForget: () => void; onConnect: () => void }): void {
+export function limitsDialog(o: { settings: Settings; used: string; onHistory: () => void; connected: boolean; hasKeys: boolean; onSave: (s: Settings) => void; onForget: () => void; onConnect: () => void }): void {
   const limits = limitFields(o.settings);
   const price = h('input', { class: 'input', type: 'number', min: '0.001', max: '1', step: '0.001', value: o.settings.pricePerProfile, inputmode: 'decimal' });
   const error = errorLine();
@@ -404,6 +404,7 @@ export function limitsDialog(o: { settings: Settings; used: string; connected: b
     form: true,
     body: [
       h('p', { class: 'cost-line' }, o.used),
+      h('button', { class: 'btn small', type: 'button', onclick: () => (dialog.close(), o.onHistory()) }, icon('history', 16), t('Spending history…', 'Historial de gasto…')),
       limits.row,
       field(t('Approximate price per profile (USD)', 'Precio aproximado por perfil (USD)'), price, t('0.01 in December 2026. X can change it: the current price is at console.x.com.', '0,01 en diciembre de 2026. X puede cambiarlo: el precio vigente está en console.x.com.')),
       h(

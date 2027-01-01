@@ -123,6 +123,23 @@ export interface Settings {
   pricePerProfile: number;
 }
 
+export type SpendKind = 'user' | 'followers' | 'following' | 'reposts' | 'other';
+
+/** One request that brought profiles, or that X may have charged for. Undo never takes it away. */
+export interface Spend {
+  at: string;
+  kind: SpendKind;
+  profiles: number;
+  /** Approximate, at the price set then. */
+  usd: number;
+  /** Id of the profile it was about, or of the post for reposts. */
+  about?: string;
+  /** No answer came, so these are the most it could have cost. */
+  unsure?: true;
+  /** Worked out from the dates of a file from before this history. */
+  guess?: true;
+}
+
 /** Marks the invented example: its requests are answered by the app itself, never by X. */
 export interface Example {
   /** When it was opened. */
@@ -140,6 +157,8 @@ export interface Project {
   profiles: Profile[];
   follows: Follow[];
   posts: Post[];
+  /** Everything this project has cost, oldest first. */
+  spending: Spend[];
 }
 
 export const MAX_PER_CLICK = 50;

@@ -3997,3 +3997,149 @@ body.has-map .toasts {
   margin-top: 18px;
   font-size: 14px;
 }
+
+/* ------------------------------------------------ Spending history */
+
+.modal.spending {
+  width: min(620px, calc(100vw - 32px));
+}
+
+.spend-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+
+.spend-total strong {
+  color: var(--text);
+  font-size: 28px;
+}
+
+.spending h3 {
+  margin: 20px 0 6px;
+  font-size: 13.5px;
+}
+
+.spending ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spend-row {
+  display: grid;
+  grid-template-columns: 150px 1fr 90px 150px;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 13.5px;
+}
+
+.spend-day > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.spend-day > summary::-webkit-details-marker {
+  display: none;
+}
+
+.spend-day > summary .spend-name::before {
+  content: '›';
+  display: inline-block;
+  width: 14px;
+  color: var(--text-3);
+}
+
+.spend-day[open] > summary .spend-name::before {
+  transform: rotate(90deg);
+}
+
+.spend-day > summary:hover {
+  background: var(--accent-soft);
+}
+
+.spend-track {
+  height: 8px;
+}
+
+.spend-bar {
+  display: block;
+  min-width: 3px;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--accent);
+}
+
+.spending b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.spend-counts,
+.spend-time,
+.spend-profiles {
+  color: var(--text-2);
+  font-size: 12.5px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.spend-month {
+  display: flex;
+  justify-content: space-between;
+  margin: 10px 0 2px;
+  padding: 0 8px 4px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.spend-day li {
+  display: grid;
+  grid-template-columns: 74px 1fr auto 82px;
+  gap: 10px;
+  padding: 4px 8px 4px 22px;
+  font-size: 13px;
+}
+
+.spend-time {
+  text-align: left;
+}
+
+.spend-what {
+  overflow-wrap: anywhere;
+}
+
+.spend-what em {
+  display: block;
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+
+@media (max-width: 600px) {
+  .spend-row {
+    grid-template-columns: 1fr auto;
+    gap: 2px 10px;
+  }
+
+  .spend-row .spend-track {
+    display: none;
+  }
+
+  .spend-row .spend-counts {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+
+  .spend-day li {
+    grid-template-columns: 1fr auto;
+    gap: 2px 10px;
+  }
+}

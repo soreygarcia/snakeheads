@@ -1,7 +1,7 @@
 import { cleanSettings, followKey, type Category, type Follow, type FollowerPage, type Past, type Post, type Profile, type Project, type Settings, type Side, type XUser } from './model';
 
 export function emptyProject(settings?: Partial<Settings>): Project {
-  return { title: '', head: null, settings: cleanSettings(settings), categories: [], profiles: [], follows: [], posts: [] };
+  return { title: '', head: null, settings: cleanSettings(settings), categories: [], profiles: [], follows: [], posts: [], spending: [] };
 }
 
 export interface MergeResult {
@@ -159,6 +159,8 @@ export function projectFrom(project: Project, head: string, settings: Settings):
     profiles,
     follows: project.follows.filter((f) => kept.has(f.source) && kept.has(f.target)),
     posts,
+    // That was paid in the other project, and is in its history.
+    spending: [],
   });
 }
 
@@ -167,6 +169,8 @@ export function removeProfile(project: Project, id: string): void {
   project.profiles = project.profiles.filter((p) => p.id !== id);
   project.follows = project.follows.filter((f) => f.source !== id && f.target !== id);
   for (const x of project.posts) x.people = x.people.filter((p) => p !== id);
+  // What it cost stays; who it was about doesn't.
+  for (const x of project.spending) if (x.kind !== 'reposts' && x.about === id) delete x.about;
   if (project.head === id) project.head = project.profiles[0]?.id ?? null;
 }
 

@@ -111,6 +111,8 @@ SnakeHeads es un proyecto independiente, sin relación con X, y se ofrece tal co
 
 El código tiene [licencia MIT](LICENSE): puedes usarlo, copiarlo y modificarlo libremente si conservas ese aviso.
 
+**¿Te inspiró?** Si haces algo a partir de SnakeHeads o de su idea, aunque lo escribas desde cero, se agradece que menciones el proyecto, con un enlace a este repositorio, y a Sorey García, de quien es la idea original.
+
 ## Qué hace cada cosa
 
 ### Colores por seguidos y seguidores
@@ -204,6 +206,8 @@ To look around first, press **See a silly example** on the start screen: invente
 You need the Consumer Key and Secret (or the Bearer Token) of your own X app, plus credits; the start screen explains how to get them. You type them in the app when you start a project, never in a file here. Every request comes from a click, one at a time, up to 50 followers, with the approximate cost shown first and a session cap. Nothing is stored in the browser except language and theme. Projects are saved where you choose: without keys (recommended), with your keys encrypted, or fully encrypted. A forgotten password can't be recovered.
 
 These are real people's profiles, and a suspicion isn't proof. This is an independent project, not related to X, offered as is and without warranty. It runs on your own computer: whoever publishes this code doesn't see your requests, data or keys. Each person answers for their own use; X's rules restrict investigating its users and identifying bots without its written permission.
+
+The code is under the [MIT license](LICENSE). If SnakeHeads or its idea inspires something of yours, even written from scratch, a mention of the project, with a link to this repository, and of Sorey García, who had the original idea, is appreciated.
 
 ---
 

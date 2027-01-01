@@ -6,7 +6,54 @@ Mira a mano quién sigue a quién en X, en un mapa fácil de recorrer.
 
 ## Descárgala y úsala
 
-No necesitas saber programar. Solo toma unos minutos la primera vez.
+No necesitas saber programar. Solo toma unos minutos la primera vez. Elige cómo prefieres hacerlo: [con ayuda de una IA](#con-ayuda-de-tu-ia-favorita) o [paso a paso](#paso-a-paso).
+
+### Con ayuda de tu IA favorita
+
+¿Te abruman las instalaciones y los comandos? Deja que una IA te acompañe (ChatGPT, Claude, Gemini, Copilot o la que uses):
+
+1. [⬇ Descarga SnakeHeads (ZIP)](../../archive/refs/heads/main.zip).
+2. Copia este texto con el botón que sale en su esquina, pégalo en tu IA y sigue lo que te diga:
+
+```text
+Ayúdame a instalar y abrir una app llamada SnakeHeads en mi computador.
+No sé de tecnología: háblame en español, con palabras sencillas, y dame
+UN SOLO paso a la vez. Espera a que te diga "listo" antes de seguir.
+
+Lo que debes saber:
+- Ya descargué el ZIP de la app. Primero ayúdame a descomprimirlo.
+- Necesita Node.js, versión LTS, 22.12 o más nueva. Revisa primero si ya
+  lo tengo. Si no, se descarga solo de https://nodejs.org
+- Los comandos se escriben en una terminal abierta en la carpeta que
+  contiene el archivo package.json. En Windows usa cmd, no PowerShell.
+- La primera vez: npm install
+- Para abrirla: npm start
+- Se abre en el navegador, en http://127.0.0.1:5757, y la terminal debe
+  quedar abierta mientras la uso. Se cierra con Ctrl+C.
+- Si tienes acceso a la carpeta, el archivo README.md explica el resto.
+
+Cómo debes ayudarme:
+- Empieza preguntándome si uso Windows o Mac.
+- Dime exactamente dónde hacer clic y qué debo ver si salió bien.
+- Si algo falla, pídeme que te copie el mensaje o te mande una captura.
+- Si puedes hacer los pasos por mí, explícame cada uno y pídeme permiso
+  antes de hacerlo.
+- No cambies los archivos de la app ni instales nada distinto de Node.js
+  y lo que trae npm install.
+- NUNCA me pidas mis claves de X, contraseñas ni datos de pago, y
+  recuérdame no pegarlos en este chat. Las claves solo se escriben dentro
+  de la app, y para ver el ejemplo no hacen falta.
+
+Terminamos cuando la app esté abierta y yo haya pulsado "ES" y después
+"Ver un ejemplo absurdo". Al final, dime en pocos pasos cómo abrirla otra
+vez mañana.
+```
+
+Hay dos tipos de IA, y el texto sirve para ambos. Las de **chat** te dicen qué hacer y tú lo haces. Las que **trabajan en tu computador** (como Claude Code o Codex) pueden hacerlo por ti: ábrelas en la carpeta de la app y lee lo que te piden antes de aceptar.
+
+**Nunca le pases a una IA tus claves de X ni tus archivos de proyecto.** Una IA también se puede equivocar: si te pide algo raro, compáralo con los pasos de aquí abajo.
+
+### Paso a paso
 
 **1. Descarga la app:** [⬇ Descargar SnakeHeads (ZIP)](../../archive/refs/heads/main.zip). Después descomprímela: en Windows, clic derecho → **Extraer todo**; en Mac, doble clic.
 
@@ -256,6 +303,44 @@ El botón del reloj, junto al gasto de la sesión, muestra lo que ha costado el 
 ## English
 
 Look by hand at who follows whom on X.
+
+**Not into installing things?** [Download the ZIP](../../archive/refs/heads/main.zip), then copy this into your favorite AI and follow along:
+
+```text
+Help me install and open an app called SnakeHeads on my computer. I'm not
+technical: use plain words and give me ONE step at a time. Wait for me to
+say "done" before going on.
+
+What you need to know:
+- I already downloaded the app's ZIP. First help me unzip it.
+- It needs Node.js, LTS version, 22.12 or later. Check first whether I
+  have it. If not, get it only from https://nodejs.org
+- Commands go in a terminal opened in the folder that contains the file
+  package.json. On Windows use cmd, not PowerShell.
+- The first time: npm install
+- To open it: npm start
+- It opens in the browser at http://127.0.0.1:5757, and the terminal must
+  stay open while I use it. Ctrl+C closes it.
+- If you can read the folder, README.md explains the rest.
+
+How to help me:
+- Start by asking whether I use Windows or Mac.
+- Tell me exactly where to click and what I should see if it worked.
+- If something fails, ask me to copy the message or send a screenshot.
+- If you can do the steps for me, explain each one and ask me first.
+- Don't change the app's files or install anything other than Node.js and
+  what npm install brings.
+- NEVER ask for my X keys, passwords or payment details, and remind me not
+  to paste them here. Keys are only typed inside the app, and the example
+  doesn't need them.
+
+We're done when the app is open and I have pressed "See a silly example".
+At the end, tell me briefly how to open it again tomorrow.
+```
+
+Never give an AI your X keys or your project files.
+
+**Or step by step:**
 
 1. [Download the ZIP](../../archive/refs/heads/main.zip) and unzip it.
 2. Install [Node.js](https://nodejs.org): the **LTS** version, 22.12 or later.

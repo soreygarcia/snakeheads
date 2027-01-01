@@ -151,6 +151,14 @@ Pulsa **+ Perfil…** arriba del mapa y escribe el usuario. Se agrega a tu proye
 
 ¿No sabes el usuario? En la misma ventana puedes **buscar perfiles por una palabra**.
 
+### Consejos
+
+El bombillo de arriba, y el enlace de la pantalla de inicio, abren **Consejos**. En resumen:
+
+- **Sí:** quienes unen a dos de tus perfiles, cuentas con pocos seguidores, las que varios amplifican y a quién sigue alguien que sigue a pocos.
+- **No:** seguidores de cuentas enormes (20 no representan a 100.000), cuentas privadas, medios, marcas y famosos solo porque muchos los siguen, particulares que no tienen que ver con tu pregunta ni menores de edad.
+- **Para gastar menos:** empieza con una pregunta, usa primero lo gratis (Patrones, filtros, abrir en X), luego lo más barato (tuits por hora), ve de 20 en 20 y guarda después de cada consulta.
+
 ### Consultar más
 
 El botón **Consultar más…** está en el panel de cada perfil y en el de cada tuit. Las mismas opciones salen al agregar un perfil y al pedir los reposts de un tuit. Todo empieza apagado: marca solo lo que necesites y mira el total antes de confirmar.
@@ -253,6 +261,8 @@ Look by hand at who follows whom on X.
 2. Install [Node.js](https://nodejs.org): the **LTS** version, 22.12 or later.
 3. Open a terminal in that folder. The first time, run `npm install`.
 4. Run `npm start`. It opens in your browser. Press `Ctrl+C` to stop.
+
+The light bulb opens **Tips**: who is worth asking about, who isn't, and how to make your budget last.
 
 You can also ask, with checks that start off and show their price, for an account's tweets per hour, its latest tweets (who it amplifies, never the text), mentions and lists, for how much a hashtag, link or phrase was used and by whom, and for when each one reposted a post. Everything you ask for has its own screen in **Patterns → What they post**.
 

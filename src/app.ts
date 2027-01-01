@@ -32,6 +32,7 @@ import { spendingDialog } from './ui/spending';
 import { extraChecks, extrasDialog, namesIn, SCREEN, extraName, stepsDialog, topicTitle, type ExtrasFor, type Choice, type Step } from './ui/extras';
 import { aboutId, billOf, edgesOf, howManyOf, mergeGroup, mergeLists, mergeRhythm, mergeTimes, mergeTopicCount, mergeTopicPeople, mergeTweets, type About } from './data/extras';
 import { priceNote } from './ui/prices';
+import { tipsDialog } from './ui/tips';
 import { toast } from './ui/toast';
 
 const UNDO_LIMIT = 50;
@@ -196,6 +197,7 @@ export class App {
           this.root.querySelector<HTMLElement>('.lang-btn')?.focus();
         } }, other.toUpperCase()),
         createThemeToggle(document.documentElement, savedTheme()).el,
+        button('bulb', t('Tips: who to ask about and how to spend less', 'Consejos: a quién consultar y cómo gastar menos'), () => this.tips()),
         button('info', t('About', 'Acerca de'), () => aboutDialog()),
       ),
     );
@@ -213,6 +215,7 @@ export class App {
         h('p', { class: 'welcome-lead' }, t('Look at who follows whom on X, by hand, one click at a time.', 'Mira quién sigue a quién en X, a mano, un clic a la vez.')),
         h('div', { class: 'welcome-actions' }, h('button', { class: 'btn primary large', type: 'button', onclick: () => void this.newProject() }, icon('newMap'), t('New project', 'Proyecto nuevo')), h('button', { class: 'btn large', type: 'button', onclick: () => void this.chooseFile() }, icon('open'), t('Open file', 'Abrir archivo'))),
         h('button', { class: 'link-btn example-btn', type: 'button', onclick: () => void this.openExample() }, t('See a silly example, with no keys and no cost', 'Ver un ejemplo absurdo, sin claves y sin costo')),
+        h('button', { class: 'link-btn tips-btn', type: 'button', onclick: () => this.tips() }, t('Tips: who to ask about and how to spend less', 'Consejos: a quién consultar y cómo gastar menos')),
         h('p', { class: 'welcome-note' }, t('You need the keys of your own X app. Nothing is stored here: you choose where to save.', 'Necesitas las claves de tu propia app de X. Aquí no se guarda nada: tú eliges dónde guardar.')),
         notice('info', t(
           'Each person uses their own X keys and answers for how they use this tool. X’s rules restrict investigating its users and identifying bots without its written permission: breaking them can get your account suspended.',
@@ -1158,6 +1161,15 @@ export class App {
     const had = this.project && findByUsername(this.project, username);
     if (had) this.focus(had.id);
     else this.addProfile(`@${username}`);
+  }
+
+  private tips(): void {
+    const count = this.suggested.size;
+    tipsDialog(this.project?.settings ?? cleanSettings(undefined), this.project && count ? { count, open: () => {
+      this.patternsState.filters = noFilters();
+      this.patternsState.chart = 'pending';
+      this.showPatterns();
+    } } : null);
   }
 
   /** What is wrong with spending this much more, before asking for anything. */

@@ -4384,3 +4384,66 @@ li > .price-note,
 p .price-note {
   display: inline;
 }
+
+/* Tips */
+.tips-btn {
+  display: block;
+  margin: 10px auto 0;
+  font-size: 14px;
+}
+.tips-group {
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0;
+}
+.tips-group summary {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tips-group summary svg {
+  color: var(--accent-text);
+}
+.tips-group ul {
+  margin: 8px 0 2px;
+  padding-left: 44px;
+  font-size: 14px;
+}
+.tips-group li + li {
+  margin-top: 6px;
+}
+.tips-buys {
+  margin: 14px 0;
+}
+.tips-buys h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+.tips-buys ul {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.tips-buys li {
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 13px;
+}
+.tips-buys li b {
+  display: block;
+  font-size: 20px;
+}
+.tips-group summary span {
+  flex: 1;
+}
+.tips-group summary svg:last-child {
+  color: var(--text-3);
+}
+.tips-group[open] summary svg:last-child {
+  transform: rotate(180deg);
+}

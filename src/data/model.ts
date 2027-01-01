@@ -195,6 +195,8 @@ export interface Settings {
   pricePerProfile: number;
   /** Approximate price of each tweet or list X returns, and of each count, in USD. */
   pricePerPost: number;
+  /** When the person wrote those prices, if they aren't the ones that come with the app. */
+  pricesAt?: string;
 }
 
 export type SpendKind = 'user' | 'followers' | 'following' | 'reposts' | 'rhythm' | 'tweets' | 'mentions' | 'lists' | 'affiliates' | 'count' | 'people' | 'times' | 'replies' | 'members' | 'found' | 'other';
@@ -240,17 +242,25 @@ export interface Project {
 }
 
 export const MAX_PER_CLICK = 50;
+/** The day the prices below were compared with X's own page. Change both together. */
+export const PRICES_CHECKED = '2027-01-01';
+export const PRICES_URL = 'https://docs.x.com/x-api/getting-started/pricing';
 export const DEFAULT_SETTINGS: Settings = { perClick: 20, capUsd: 2, pricePerProfile: 0.01, pricePerPost: 0.005 };
+
+/** Whether the person changed the prices that come with the app. */
+export const ownPrices = (s: Settings): boolean => s.pricePerProfile !== DEFAULT_SETTINGS.pricePerProfile || s.pricePerPost !== DEFAULT_SETTINGS.pricePerPost;
 
 export function cleanSettings(input: Partial<Record<keyof Settings, unknown>> | undefined): Settings {
   const num = (v: unknown, min: number, max: number, fallback: number) =>
     typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
-  return {
+  const settings: Settings = {
     perClick: Math.round(num(input?.perClick, 1, MAX_PER_CLICK, DEFAULT_SETTINGS.perClick)),
     capUsd: num(input?.capUsd, 0, 1000, DEFAULT_SETTINGS.capUsd),
     pricePerProfile: num(input?.pricePerProfile, 0.001, 1, DEFAULT_SETTINGS.pricePerProfile),
     pricePerPost: num(input?.pricePerPost, 0.001, 1, DEFAULT_SETTINGS.pricePerPost),
   };
+  if (ownPrices(settings) && typeof input?.pricesAt === 'string' && Date.parse(input.pricesAt)) settings.pricesAt = new Date(input.pricesAt).toISOString();
+  return settings;
 }
 
 export const followKey = (source: string, target: string): string => `${source}>${target}`;

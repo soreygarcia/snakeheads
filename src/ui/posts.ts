@@ -1,5 +1,5 @@
 import type { Refusal } from '../data/gate';
-import type { Post, Profile } from '../data/model';
+import type { Post, Profile, Settings } from '../data/model';
 import { parsePostLink } from '../data/project';
 import { nodeName, postNodeId, type GraphIndex, type GraphNode } from '../graph/graph';
 import { t } from '../i18n';
@@ -7,6 +7,7 @@ import { swatch } from './details';
 import { errorLine, field, showDialog } from './dialogs';
 import { h } from './dom';
 import { formatDateTime, formatNumber, formatRelative, formatTime, formatUsd } from './format';
+import { priceNote } from './prices';
 import { icon } from './icons';
 
 export interface PostHost {
@@ -16,6 +17,7 @@ export interface PostHost {
   onSelect(id: string): void;
   /** Back to the map of profiles. */
   onBack(): void;
+  settings: Settings;
   onMore(post: Post): void;
   /** Offer what else can be asked about it. */
   onAskMore(post: Post): void;
@@ -73,6 +75,7 @@ export function postPanel(node: GraphNode, graph: GraphIndex, host: PostHost): H
         ? [
             h('button', { class: 'btn primary wide', type: 'button', disabled: !!wait, onclick: () => host.onMore(post) }, icon('plus', 16), t(`Get ${max} more…`, `Traer ${max} más…`)),
             h('p', { class: 'field-hint', 'aria-live': 'polite' }, wait || t(`About ${formatUsd(usd)} at most. It asks you first.`, `Cerca de ${formatUsd(usd)} como máximo. Te pregunta antes.`)),
+            h('p', { class: 'field-hint' }, priceNote(host.settings)),
           ]
         : [h('p', { class: 'muted small' }, t('X has no more people to show for this post.', 'X no tiene más personas para mostrar de este tuit.'))]),
       group(head ? t(`They follow @${head.username} on your map`, `Siguen a @${head.username} en tu mapa`) : '', follow),
@@ -84,7 +87,7 @@ export function postPanel(node: GraphNode, graph: GraphIndex, host: PostHost): H
 }
 
 /** The posts of the project, and a place to paste the link of another one. */
-export function postsDialog(o: { /** Already written, to confirm or change. */ link: string; longest: number; note: string | null; posts: Post[]; graph: GraphIndex; max: number; usd: number; onOpen: (post: Post) => void; onAsk: (target: Pick<Post, 'id' | 'author'>) => void }): void {
+export function postsDialog(o: { /** Already written, to confirm or change. */ link: string; longest: number; note: string | null; posts: Post[]; graph: GraphIndex; max: number; usd: number; settings: Settings; onOpen: (post: Post) => void; onAsk: (target: Pick<Post, 'id' | 'author'>) => void }): void {
   const link = h('input', { class: 'input', type: 'text', placeholder: 'https://x.com/…/status/…', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', maxlength: '300', value: o.link });
   const error = errorLine();
   const dialog = showDialog({
@@ -93,6 +96,7 @@ export function postsDialog(o: { /** Already written, to confirm or change. */ l
     body: [
       field(t('Link to the post', 'Enlace del tuit'), link, t('On X: Share → Copy link.', 'En X: Compartir → Copiar enlace.')),
       h('p', { class: 'cost-line' }, t(`Up to ${o.max} people per click · about ${formatUsd(o.usd)} at most. It asks you first.`, `Hasta ${o.max} personas por clic · cerca de ${formatUsd(o.usd)} como máximo. Te pregunta antes.`)),
+      priceNote(o.settings),
       o.note ? h('p', { class: 'field-hint' }, o.note) : null,
       h('p', { class: 'field-hint' }, t('Only reposts: X doesn’t share who liked a post with this kind of access.', 'Solo reposts: con este tipo de acceso, X no comparte quién dio like.')),
       o.posts.length

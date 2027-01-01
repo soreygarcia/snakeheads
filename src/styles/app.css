@@ -4373,3 +4373,14 @@ body.has-map .toasts {
     grid-column: 1 / -1;
   }
 }
+
+/* How old the prices are. */
+.price-note {
+  display: block;
+  color: var(--text-3);
+  font-size: 13px;
+}
+li > .price-note,
+p .price-note {
+  display: inline;
+}

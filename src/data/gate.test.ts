@@ -59,6 +59,9 @@ describe('Gate', () => {
 });
 
 it('keeps settings within low limits', () => {
+  // A date only goes with prices the person wrote.
+  expect(cleanSettings({ pricesAt: '2027-02-01' }).pricesAt).toBeUndefined();
+  expect(cleanSettings({ pricePerProfile: 0.02, pricesAt: '2027-02-01' }).pricesAt).toBe('2027-02-01T00:00:00.000Z');
   expect(cleanSettings({ perClick: 1000, capUsd: -1, pricePerProfile: 0 })).toEqual({ perClick: 50, capUsd: 0, pricePerProfile: 0.001, pricePerPost: 0.005 });
   expect(cleanSettings(undefined).perClick).toBe(20);
 });

@@ -9,6 +9,7 @@ import { extraChecks, type Choice, type ExtrasFor } from './extras';
 import { MIN_PASSWORD } from '../data/crypto';
 import { newId } from '../data/project';
 import { formatUsd } from './format';
+import { priceNote } from './prices';
 
 export interface DialogAction {
   label: string;
@@ -158,7 +159,7 @@ function costNotice(settings: Settings): HTMLElement {
       h(
         'ul',
         {},
-        h('li', {}, t(`About ${formatUsd(pricePerProfile)} per profile: ${perClick} followers, about ${some}. X can change the price.`, `Cerca de ${formatUsd(pricePerProfile)} por perfil: ${perClick} seguidores, cerca de ${some}. X puede cambiar el precio.`)),
+        h('li', {}, t(`About ${formatUsd(pricePerProfile)} per profile: ${perClick} followers, about ${some}. X can change the price.`, `Cerca de ${formatUsd(pricePerProfile)} por perfil: ${perClick} seguidores, cerca de ${some}. X puede cambiar el precio.`), ' ', priceNote(settings)),
         h('li', {}, t('You need credits in X. Set a spending limit there too.', 'Necesitas créditos en X. Pon allá también un límite de gasto.')),
         h('li', {}, t(`This app stops at about ${formatUsd(capUsd)} each time you use it. You can change it.`, `Esta app para cerca de los ${formatUsd(capUsd)} cada vez que la usas. Puedes cambiarlo.`)),
       ),
@@ -300,6 +301,7 @@ export function newProjectDialog(settings: Settings, start: (username: string, s
       limits.row,
       peopleNotice(),
       h('p', { class: 'cost-line' }, t(`This asks X for 1 profile · about ${formatUsd(settings.pricePerProfile)}`, `Esto le pide a X 1 perfil · cerca de ${formatUsd(settings.pricePerProfile)}`)),
+      priceNote(settings),
       error.el,
     ],
     actions: [
@@ -344,6 +346,7 @@ export function addProfileDialog(o: { note: string | null; /** Already written, 
       h('button', { class: 'link-btn small', type: 'button', onclick: () => (dialog.close(), o.find()) }, t('Don’t know the username? Find profiles by a word…', '¿No sabes el usuario? Buscar perfiles por una palabra…')),
       h('details', { class: 'more-extras' }, h('summary', {}, t('What else do you want to ask?', '¿Qué más quieres consultar?')), h('p', { class: 'field-hint' }, t('Optional: each one is paid apart.', 'Opcional: cada cosa se paga aparte.')), checks.el),
       cost,
+      priceNote(o.extras.settings),
       o.note ? h('p', { class: 'field-hint' }, o.note) : null,
       error.el,
     ],
@@ -367,7 +370,7 @@ export function addProfileDialog(o: { note: string | null; /** Already written, 
 }
 
 /** Profiles that X finds by a word in their name, username or biography. */
-export function findDialog(o: { max: number; usd: number; note: string | null; problem: () => string | null; go: (words: string) => void }): void {
+export function findDialog(o: { max: number; usd: number; settings: Settings; note: string | null; problem: () => string | null; go: (words: string) => void }): void {
   const words = h('input', { class: 'input', type: 'text', autocomplete: 'off', spellcheck: 'false', maxlength: '50' });
   const error = errorLine();
   showDialog({
@@ -376,6 +379,7 @@ export function findDialog(o: { max: number; usd: number; note: string | null; p
     body: [
       field(t('Word', 'Palabra'), words, t('X chooses who comes. They arrive loose, in a group of their own.', 'X decide quiénes vienen. Llegan sueltos, en un grupo propio.')),
       h('p', { class: 'cost-line' }, t(`Up to ${o.max} profiles · about ${formatUsd(o.usd)} at most.`, `Hasta ${o.max} perfiles · cerca de ${formatUsd(o.usd)} como máximo.`)),
+      priceNote(o.settings),
       o.note ? h('p', { class: 'field-hint' }, o.note) : null,
       error.el,
     ],
@@ -450,8 +454,9 @@ export function limitsDialog(o: { settings: Settings; used: string; onHistory: (
       h('p', { class: 'cost-line' }, o.used),
       h('button', { class: 'btn small', type: 'button', onclick: () => (dialog.close(), o.onHistory()) }, icon('history', 16), t('Spending history…', 'Historial de gasto…')),
       limits.row,
-      field(t('Approximate price per tweet, list or count (USD)', 'Precio aproximado por tuit, lista o conteo (USD)'), perPost, t('0.005 in January 2027.', '0,005 en enero de 2027.')),
-      field(t('Approximate price per profile (USD)', 'Precio aproximado por perfil (USD)'), price, t('0.01 in December 2026. X can change it: the current price is at console.x.com.', '0,01 en diciembre de 2026. X puede cambiarlo: el precio vigente está en console.x.com.')),
+      field(t('Approximate price per profile (USD)', 'Precio aproximado por perfil (USD)'), price),
+      field(t('Approximate price per tweet, list or count (USD)', 'Precio aproximado por tuit, lista o conteo (USD)'), perPost),
+      h('p', { class: 'field-hint' }, priceNote(o.settings), t(' If X changes them, write the new ones here.', ' Si X los cambia, escribe aquí los nuevos.')),
       h(
         'div',
         { class: 'field' },
@@ -477,7 +482,7 @@ export function limitsDialog(o: { settings: Settings; used: string; onHistory: (
           if (!(p >= 0.001 && p <= 1)) return error.show(t('Enter a price from 0.001 to 1.', 'Escribe un precio de 0,001 a 1.'), price);
           const q = Number(perPost.value);
           if (!(q >= 0.001 && q <= 1)) return error.show(t('Enter a price from 0.001 to 1.', 'Escribe un precio de 0,001 a 1.'), perPost);
-          o.onSave(cleanSettings({ perClick: Number(limits.perClick.value), capUsd: Number(limits.cap.value), pricePerProfile: p, pricePerPost: q }));
+          o.onSave(cleanSettings({ perClick: Number(limits.perClick.value), capUsd: Number(limits.cap.value), pricePerProfile: p, pricePerPost: q, pricesAt: p === o.settings.pricePerProfile && q === o.settings.pricePerPost ? o.settings.pricesAt : new Date().toISOString() }));
           return;
         },
       },

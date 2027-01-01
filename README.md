@@ -64,9 +64,9 @@ En la pantalla de inicio, pulsa **Ver un ejemplo absurdo**. Trae influencers del
 
 ## Úsala con perfiles reales
 
-> **Antes de empezar.** Son perfiles de personas reales y una sospecha no es una prueba. La app solo muestra: no da puntajes ni dice quién es un bot. Cada persona usa sus propias claves de X y responde por el uso que le dé. Las [reglas de X](https://docs.x.com/developer-terms/policy) restringen investigar a sus usuarios e identificar bots sin su permiso escrito.
+> **Antes de empezar.** Son perfiles de personas reales y una sospecha no es una prueba. La app solo muestra: no da puntajes ni dice quién es un bot. Cada persona usa sus propias claves de X, y **para qué, cómo y cuándo la usa es decisión y responsabilidad suya**, no de quien la creó ([más abajo](#responsabilidad)). Las [reglas de X](https://docs.x.com/developer-terms/policy) restringen investigar a sus usuarios e identificar bots sin su permiso escrito.
 
-Necesitas una cuenta de desarrollador de X, con tu propia app y créditos. **X cobra por cada perfil que traes** (cerca de 0,01 USD) y por cada tuit o lista (cerca de 0,005 USD). La app siempre te dice el costo y te pregunta antes.
+Necesitas una cuenta de desarrollador de X, con tu propia app y créditos. **X cobra por cada perfil que traes** (cerca de 0,01 USD) y por cada tuit o lista (cerca de 0,005 USD). Son precios revisados el 1 de enero de 2027; mira los [precios de hoy en X](https://docs.x.com/x-api/getting-started/pricing). La app siempre te dice el costo y te pregunta antes.
 
 ### 1. Consigue tus claves de X
 
@@ -116,7 +116,14 @@ Si la descargaste como ZIP: descárgalo otra vez, descomprímelo en una carpeta 
 
 ## Responsabilidad
 
-SnakeHeads es un proyecto independiente, sin relación con X, y se ofrece tal como está, sin garantías. Corre en tu propio computador: quien publica este código no ve qué consultas, no recibe tus datos ni tus claves, y no participa en el uso que le des. Cada persona responde por lo que hace con ella y por cumplir las reglas de X y las leyes de su país.
+**Para qué, cómo y cuándo se usa SnakeHeads es decisión y responsabilidad exclusiva de cada persona que la usa, no de su creadora.** Si la usas, aceptas que:
+
+- **Tú decides** a quién consultas, qué concluyes y qué haces con esa información. La app solo muestra datos públicos: no acusa a nadie ni recomienda actuar contra nadie.
+- **Tú respondes** por cumplir las reglas de X y las leyes de tu país, incluidas las de datos personales, y por los daños que causes a otras personas.
+- **Tú pagas** lo que X cobre a tu cuenta. Los costos que muestra la app son aproximados.
+- **No la uses** para acosar, exponer, amenazar o señalar públicamente a nadie.
+
+Su creadora no participa en el uso que le des, no lo conoce ni lo respalda: la app corre en tu propio computador y quien publica este código no ve qué consultas ni recibe tus datos o tus claves. Es un proyecto independiente, sin relación con X, y se ofrece tal como está, sin garantías.
 
 El código tiene [licencia MIT](LICENSE): puedes usarlo, copiarlo y modificarlo libremente si conservas ese aviso.
 
@@ -159,6 +166,8 @@ El botón **Consultar más…** está en el panel de cada perfil y en el de cada
 | Quiénes lo publicaron, últimos 7 días | 0,30 por 20 | Temas y grupos |
 | De un tuit: a qué hora lo reposteó cada quien | 0,10 por 20 | Hora de los reposts |
 | De un tuit: quiénes respondieron, últimos 7 días | 0,30 por 20 | Temas y grupos |
+
+Costos calculados con los precios de X revisados el 1 de enero de 2027. Mira los [precios de hoy en X](https://docs.x.com/x-api/getting-started/pricing).
 
 - Si marcas varias, salen una por una, con 3 segundos de pausa. Puedes parar cuando quieras, y la app para sola si X pide esperar.
 - Si ya tienes algo, dice de cuándo es. De los tuits puedes pedir solo lo nuevo o los más antiguos; lo que llega se suma a lo que había, sin repetirse.
@@ -249,9 +258,11 @@ You can also ask, with checks that start off and show their price, for an accoun
 
 To look around first, press **See a silly example** on the start screen: invented climate influencers, every button working, no keys, no requests to X and no cost. A real use could be seeing how influencers who talk about climate change are connected.
 
-You need the Consumer Key and Secret (or the Bearer Token) of your own X app, plus credits; the start screen explains how to get them. You type them in the app when you start a project, never in a file here. Every request comes from a click, one at a time, up to 50 followers, with the approximate cost shown first and a session cap. Nothing is stored in the browser except language and theme. Projects are saved where you choose: without keys (recommended), with your keys encrypted, or fully encrypted. A forgotten password can't be recovered.
+You need the Consumer Key and Secret (or the Bearer Token) of your own X app, plus credits; the start screen explains how to get them. You type them in the app when you start a project, never in a file here. Every request comes from a click, one at a time, up to 50 followers, with the approximate cost shown first and a session cap. The prices in the app were checked on January 1, 2027; see [today's prices on X](https://docs.x.com/x-api/getting-started/pricing). Nothing is stored in the browser except language and theme. Projects are saved where you choose: without keys (recommended), with your keys encrypted, or fully encrypted. A forgotten password can't be recovered.
 
-These are real people's profiles, and a suspicion isn't proof. This is an independent project, not related to X, offered as is and without warranty. It runs on your own computer: whoever publishes this code doesn't see your requests, data or keys. Each person answers for their own use; X's rules restrict investigating its users and identifying bots without its written permission.
+**What you use SnakeHeads for, how and when is your own decision and your sole responsibility, not its creator's.** You answer for what you look up, conclude and do with it, for following X's rules and your country's laws, for any harm to others, and for what X charges you. Don't use it to harass, expose, threaten or publicly accuse anyone. Its creator takes no part in your use, doesn't know about it and doesn't endorse it.
+
+These are real people's profiles, and a suspicion isn't proof. This is an independent project, not related to X, offered as is and without warranty. It runs on your own computer: whoever publishes this code doesn't see your requests, data or keys. X's rules restrict investigating its users and identifying bots without its written permission.
 
 The code is under the [MIT license](LICENSE). If SnakeHeads or its idea inspires something of yours, even written from scratch, a mention of the project, with a link to this repository, and of Sorey García, who had the original idea, is appreciated.
 
@@ -266,7 +277,7 @@ Nada de esto hace falta para usar la app.
 - Cada consulta sale de un clic. No hay nada automático ni reintentos. Si marcas varias opciones, salen solo esas, en orden.
 - Una a la vez, con 3 segundos de pausa. De 1 a 50 perfiles por clic (empieza en 20).
 - Antes de traer seguidores o seguidos ves cuántos perfiles se piden y el costo aproximado. La app para antes de pasar tu tope de la sesión (empieza en 2 USD).
-- El precio aproximado es de 0,01 USD por perfil y 0,005 por tuit, lista o conteo (enero de 2027). X puede cambiarlo; se edita en “Límites y conexión”. El gasto real es el que muestra X.
+- El precio aproximado es de 0,01 USD por perfil y 0,005 por tuit, lista o conteo (revisado el 1 de enero de 2027; [precios de hoy en X](https://docs.x.com/x-api/getting-started/pricing)). X puede cambiarlo; se edita en “Límites y conexión”. El gasto real es el que muestra X.
 - Si X pide esperar, la app para y te dice a qué hora puedes seguir.
 
 ## Por qué no es una página web normal

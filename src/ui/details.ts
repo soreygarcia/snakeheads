@@ -1,5 +1,5 @@
 import { splitMentions } from '../data/project';
-import { pageOf, type Category, type Past, type Profile, type Side } from '../data/model';
+import { pageOf, type Category, type Past, type Profile, type Settings, type Side } from '../data/model';
 import { isSeen, type Advice, type Reason } from '../data/advice';
 import { leanOf, type ChartId } from '../data/patterns';
 import { amplified, totalOf } from '../data/extras';
@@ -10,6 +10,7 @@ import { largerPhoto, leanText, notedText } from '../graph/renderer';
 import { t } from '../i18n';
 import { h, type Child } from './dom';
 import { formatDate, formatDateTime, formatNumber, formatRelative, formatTime, formatUsd } from './format';
+import { priceNote } from './prices';
 import { icon } from './icons';
 
 export interface DetailsHost {
@@ -30,6 +31,7 @@ export interface DetailsHost {
   find(username: string): Profile | undefined;
   /** Go to an account named in a biography, or offer to add it. */
   onMention(username: string): void;
+  settings: Settings;
   onRefresh(id: string): void;
   /** Offer what else can be asked about it. */
   onAskMore(id: string): void;
@@ -136,6 +138,8 @@ export function detailsFor(p: Profile, graph: GraphIndex, host: DetailsHost): HT
     changes(p),
     peopleSection(p, 'followers', graph, host),
     peopleSection(p, 'following', graph, host),
+    // Once, for both lists.
+    !p.protected && (['followers', 'following'] as const).some((side) => pageOf(p, side).state !== 'done') ? h('p', { class: 'field-hint' }, priceNote(host.settings)) : null,
     h('section', { class: 'details-connections' }, h('h3', { class: 'section-label' }, t('My notes', 'Mis notas')), notes),
     wayToHead(p, graph, host),
     postsSection(p, graph, host),

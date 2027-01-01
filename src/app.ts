@@ -31,6 +31,7 @@ import { createThemeToggle, savedTheme } from './ui/theme';
 import { spendingDialog } from './ui/spending';
 import { extraChecks, extrasDialog, namesIn, SCREEN, extraName, stepsDialog, topicTitle, type ExtrasFor, type Choice, type Step } from './ui/extras';
 import { aboutId, billOf, edgesOf, howManyOf, mergeGroup, mergeLists, mergeRhythm, mergeTimes, mergeTopicCount, mergeTopicPeople, mergeTweets, type About } from './data/extras';
+import { priceNote } from './ui/prices';
 import { toast } from './ui/toast';
 
 const UNDO_LIMIT = 50;
@@ -524,6 +525,7 @@ export class App {
         photos: this.photos,
         head: this.project!.head,
         categories: this.project!.categories,
+        settings: this.project!.settings,
         ask: (q, side) => {
           const max = this.howMany(q, side);
           const refusal = this.gate.check(side, max, this.project!.settings);
@@ -598,6 +600,7 @@ export class App {
     this.detailsEl.replaceChildren(
       postPanel(graph.get(id)!, graph, {
         head: project.head,
+        settings: project.settings,
         ask: () => {
           const max = project.settings.perClick;
           return { max, usd: max * project.settings.pricePerProfile, refusal: this.gate.check('reposts', max, project.settings) };
@@ -1054,7 +1057,7 @@ export class App {
       message: [
         ...(last ? [t(`You last asked for ${side === 'followers' ? 'its followers' : 'who it follows'} on ${formatDateTime(last)}. This brings the next ones: it doesn’t repeat those.`, `Consultaste ${side === 'followers' ? 'sus seguidores' : 'a quién sigue'} por última vez el ${formatDateTime(last)}. Esto trae los siguientes: no repite esos.`)] : []),
         ...(this.exampleNote() ? [this.exampleNote()] : []),
-        h('span', {}, t('This asks X for up to ', 'Esto le pide a X hasta '), h('strong', {}, t(`${max} profiles`, `${max} perfiles`)), t(', about ', ', cerca de '), h('strong', {}, formatUsd(usd)), t(' at most.', ' como máximo.')),
+        h('span', {}, t('This asks X for up to ', 'Esto le pide a X hasta '), h('strong', {}, t(`${max} profiles`, `${max} perfiles`)), t(', about ', ', cerca de '), h('strong', {}, formatUsd(usd)), t(' at most.', ' como máximo.'), ' ', priceNote(project.settings)),
         t(`The session would reach about ${formatUsd(this.gate.spentUsd + usd)} of ${formatUsd(project.settings.capUsd)}.`, `La sesión llegaría a cerca de ${formatUsd(this.gate.spentUsd + usd)} de ${formatUsd(project.settings.capUsd)}.`),
       ],
       confirmLabel: t(`Ask for ${max}`, `Pedir ${max}`),
@@ -1194,7 +1197,7 @@ export class App {
     if (!project) return;
     const max = project.settings.perClick;
     const usd = max * project.settings.pricePerProfile;
-    findDialog({ max, usd, note: this.exampleNote(), problem: () => this.overCap(usd), go: (words) => void this.runSteps([this.groupStep('found', aboutId('found', words))]) });
+    findDialog({ max, usd, settings: project.settings, note: this.exampleNote(), problem: () => this.overCap(usd), go: (words) => void this.runSteps([this.groupStep('found', aboutId('found', words))]) });
   }
 
   /** The next page of a group of people, after saying what it costs. */
@@ -1212,6 +1215,7 @@ export class App {
       message: [
         ...(note ? [note] : []),
         t(`This asks X for up to ${max} profiles, about ${formatUsd(usd)} at most. They come to your project, loose if nothing joins them.`, `Esto le pide a X hasta ${max} perfiles, cerca de ${formatUsd(usd)} como máximo. Llegan a tu proyecto, sueltos si nada los une.`),
+        priceNote(project.settings),
         ...(had?.page?.state === 'done' ? [t('X had no more: asking again starts over and costs again.', 'X no tenía más: pedirlo otra vez empieza de cero y cuesta de nuevo.')] : []),
       ],
       confirmLabel: t(`Ask for ${max}`, `Pedir ${max}`),
@@ -1379,6 +1383,7 @@ export class App {
     const max = project.settings.perClick;
     const other = project.example && Object.keys(POSTS).find((id) => !project.posts.some((x) => x.id === id));
     postsDialog({
+      settings: project.settings,
       link: other ? postLink(other) : '',
       longest: this.longestName,
       note: this.exampleNote(),
@@ -1417,7 +1422,7 @@ export class App {
       title: had ? t('More people who reposted it', 'Más personas que lo repostearon') : t('Who reposted this post', 'Quiénes repostearon este tuit'),
       message: [
         ...(this.exampleNote() ? [this.exampleNote()] : []),
-        h('span', {}, t('This asks X for up to ', 'Esto le pide a X hasta '), h('strong', {}, t(`${max} profiles`, `${max} perfiles`)), t(', about ', ', cerca de '), h('strong', {}, formatUsd(usd)), t(' at most.', ' como máximo.')),
+        h('span', {}, t('This asks X for up to ', 'Esto le pide a X hasta '), h('strong', {}, t(`${max} profiles`, `${max} perfiles`)), t(', about ', ', cerca de '), h('strong', {}, formatUsd(usd)), t(' at most.', ' como máximo.'), ' ', priceNote(project.settings)),
         t('X chooses who comes. If someone you already have is among them, X may charge for them again; on the map they aren’t repeated.', 'X decide quiénes vienen. Si entre ellos hay alguien que ya tienes, X puede volver a cobrarlo; en el mapa no se repite.'),
         h('div', { class: 'more-extras' }, h('strong', {}, t('What else do you want to ask?', '¿Qué más quieres consultar?')), checks.el),
         reach,
@@ -1458,7 +1463,7 @@ export class App {
     const project = this.project;
     const p = project?.profiles.find((x) => x.id === id);
     if (!project || !p || !(await this.connect())) return;
-    const ok = await confirmDialog({ title: t(`Update @${p.username}`, `Actualizar @${p.username}`), message: [...(this.exampleNote() ? [this.exampleNote()] : []), t(`You already have its data from ${formatDateTime(p.fetchedAt)} (${formatRelative(new Date(p.fetchedAt))}).`, `Ya tienes sus datos del ${formatDateTime(p.fetchedAt)} (${formatRelative(new Date(p.fetchedAt))}).`), t(`Updating asks X for 1 profile, about ${formatUsd(project.settings.pricePerProfile)}. Your notes and categories don’t change.`, `Actualizar le pide a X 1 perfil, cerca de ${formatUsd(project.settings.pricePerProfile)}. Tus notas y categorías no cambian.`)], confirmLabel: t('Update', 'Actualizar') });
+    const ok = await confirmDialog({ title: t(`Update @${p.username}`, `Actualizar @${p.username}`), message: [...(this.exampleNote() ? [this.exampleNote()] : []), t(`You already have its data from ${formatDateTime(p.fetchedAt)} (${formatRelative(new Date(p.fetchedAt))}).`, `Ya tienes sus datos del ${formatDateTime(p.fetchedAt)} (${formatRelative(new Date(p.fetchedAt))}).`), t(`Updating asks X for 1 profile, about ${formatUsd(project.settings.pricePerProfile)}. Your notes and categories don’t change.`, `Actualizar le pide a X 1 perfil, cerca de ${formatUsd(project.settings.pricePerProfile)}. Tus notas y categorías no cambian.`), priceNote(project.settings)], confirmLabel: t('Update', 'Actualizar') });
     if (!ok || !this.bearer || this.project !== project) return;
     const refusal = await this.ready('user', 1, project.settings);
     if (this.project !== project || !this.bearer) return;

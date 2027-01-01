@@ -4,6 +4,7 @@ import { getLang, t } from '../i18n';
 import { showDialog } from './dialogs';
 import { h, type Child } from './dom';
 import { namesIn, topicTitle } from './extras';
+import { priceNote } from './prices';
 import { formatDate, formatNumber, formatTime, formatUsd } from './format';
 
 const kindName = (kind: SpendKind): string =>
@@ -90,7 +91,7 @@ export function spendingDialog(project: Project): void {
           list.some((x) => x.guess)
             ? h('p', { class: 'muted' }, t('What came before this history was worked out from the dates in your file, at the current price. Some may be missing.', 'Lo anterior a este historial se calculó con las fechas de tu archivo y el precio actual. Puede faltar algo.'))
             : null,
-          h('p', { class: 'muted' }, t('Approximate amounts. What X really charged is at console.x.com. The history is saved in the project file.', 'Valores aproximados. Lo que X cobró de verdad está en console.x.com. El historial se guarda en el archivo del proyecto.')),
+          h('p', { class: 'muted' }, t('Approximate amounts. What X really charged is at console.x.com. The history is saved in the project file.', 'Valores aproximados. Lo que X cobró de verdad está en console.x.com. El historial se guarda en el archivo del proyecto.'), ' ', priceNote(project.settings)),
         ]
       : [h('p', {}, t('Nothing spent in this project yet. Each request that brings profiles will appear here with its date and cost.', 'Aún no hay gastos en este proyecto. Cada consulta que traiga perfiles saldrá aquí con su fecha y su costo.'))],
   });

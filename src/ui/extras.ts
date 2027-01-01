@@ -7,6 +7,7 @@ import { errorLine, showDialog } from './dialogs';
 import { h, type Child } from './dom';
 import { formatDateTime, formatUsd } from './format';
 import { icon } from './icons';
+import { priceNote } from './prices';
 
 export interface Choice {
   kind: ExtraKind;
@@ -200,7 +201,7 @@ export function extrasDialog(o: ExtrasFor & { title: string; note: string | null
     title: o.title,
     form: true,
     className: 'extras-dialog',
-    body: [h('p', { class: 'muted' }, t('Choose only what you need: each one is paid apart.', 'Elige solo lo que necesites: cada cosa se paga aparte.')), checks.el, cost, o.note ? h('p', { class: 'field-hint' }, o.note) : null, error.el],
+    body: [h('p', { class: 'muted' }, t('Choose only what you need: each one is paid apart.', 'Elige solo lo que necesites: cada cosa se paga aparte.')), checks.el, cost, priceNote(o.settings), o.note ? h('p', { class: 'field-hint' }, o.note) : null, error.el],
     actions: [
       { label: t('Cancel', 'Cancelar') },
       {

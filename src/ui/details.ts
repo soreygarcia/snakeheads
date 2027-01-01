@@ -214,9 +214,10 @@ function adviceBox(p: Profile, graph: GraphIndex, host: DetailsHost): HTMLElemen
 }
 
 /** The rest of what X said. Links are only text: opening an unknown one is the person's decision. */
-/** The biography, where each account it names leads to it: free when it's already here, asking first when it isn't. */
+/** The biography, where each account it names leads to it: free when it's already here, asking first when it isn't. Hashtags open on X. */
 function bioWithLinks(p: Profile, host: DetailsHost): Child[] {
-  return splitMentions(p.bio.trim(), host.longest).map(({ text, username }) => {
+  return splitMentions(p.bio.trim(), host.longest).map(({ text, username, tag }) => {
+    if (tag) return h('a', { class: 'mention', href: `https://x.com/hashtag/${encodeURIComponent(tag)}`, target: '_blank', rel: 'noopener noreferrer', title: t('Opens this hashtag on x.com in a new tab. It doesn’t use the API.', 'Abre este hashtag en x.com, en una pestaña nueva. No usa la API.') }, text);
     if (!username || username.toLowerCase() === p.username.toLowerCase()) return text;
     const had = !!host.find(username);
     return h('button', { class: `mention${had ? '' : ' new'}`, type: 'button', title: had ? t('Already in your project: go to it, at no cost', 'Ya está en tu proyecto: ir a él, sin costo') : t('Not in your project yet. Add it: it tells you the cost and asks first', 'Aún no está en tu proyecto. Agregarlo: te dice el costo y pregunta antes'), onclick: () => host.onMention(username) }, text);

@@ -181,14 +181,15 @@ export function parseUsername(input: string, longest = 15): string | null {
   return /^[A-Za-z0-9_]+$/.test(text) && text.length <= longest ? text : null;
 }
 
-/** A text cut where it names accounts (@name), to make each one a way to go there. Addresses like me@mail.com aren't names. */
-export function splitMentions(text: string, longest = 15): { text: string; username?: string }[] {
-  const parts: { text: string; username?: string }[] = [];
+/** A text cut where it names accounts (@name) or has hashtags, to make each one a way to go there. Addresses like me@mail.com aren't names, nor is #1 a hashtag. */
+export function splitMentions(text: string, longest = 15): { text: string; username?: string; tag?: string }[] {
+  const parts: { text: string; username?: string; tag?: string }[] = [];
   let at = 0;
-  for (const m of text.matchAll(/(?<![\p{L}\p{N}_@#/.])@([A-Za-z0-9_]{1,20})(?![\p{L}\p{N}_@])/gu)) {
-    if (m[1].length > longest) continue;
+  for (const m of text.matchAll(/(?<![\p{L}\p{N}_@#/.])@([A-Za-z0-9_]{1,20})(?![\p{L}\p{N}_@])|(?<![\p{L}\p{N}_@#&/])#((?!\p{N}+(?![\p{L}\p{M}\p{N}_]))[\p{L}\p{N}_][\p{L}\p{M}\p{N}_]*)/gu)) {
+    const [, username, tag] = m;
+    if (username?.length > longest) continue;
     if (m.index > at) parts.push({ text: text.slice(at, m.index) });
-    parts.push({ text: m[0], username: m[1] });
+    parts.push(tag ? { text: m[0], tag } : { text: m[0], username });
     at = m.index + m[0].length;
   }
   if (at < text.length) parts.push({ text: text.slice(at) });

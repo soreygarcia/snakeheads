@@ -343,7 +343,7 @@ export class App {
     this.root.addEventListener('click', (e) => {
       if (!this.project?.example || !(e.target as Element).closest?.('a[href^="https://x.com/"]')) return;
       e.preventDefault();
-      toast(t('In the example these accounts don’t exist. With real ones, this opens x.com.', 'En el ejemplo estas cuentas no existen. Con las reales, esto abre x.com.'));
+      toast(t('The example is invented, so it doesn’t open X. With real profiles, this opens x.com.', 'El ejemplo es inventado, así que no abre X. Con perfiles reales, esto abre x.com.'));
     }, { signal: this.abort.signal });
     installDropzone(this.root, (file) => void this.openFile(file), this.abort.signal);
     this.layout = null;

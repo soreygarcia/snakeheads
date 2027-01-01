@@ -133,9 +133,11 @@ Arriba del mapa, **Todos**, **Seguidores** y **Seguidos** eligen qué ver alrede
 
 Pulsa **+ Perfil…** arriba del mapa y escribe el usuario. Se agrega a tu proyecto sin cambiar el perfil principal, aunque quede suelto. Trae sus seguidores de a pocos: cuando algo lo una con el principal, el panel muestra el **Camino hasta** él. Agregarlo cuesta 1 perfil; si ya lo tenías, nada.
 
-### Cuentas que nombra una biografía
+### Cuentas y hashtags de una biografía
 
 En el panel, cada **@cuenta** que aparece en la biografía se puede pulsar. Si ya está en tu proyecto, vas a ella sin costo. Si no está, lleva un **+**: la app te dice el costo (1 perfil) y te pregunta antes de agregarla. Queda destacada y puede quedar suelta, porque nombrar a alguien no es seguirlo.
+
+Los **#hashtags** también se pueden pulsar: se abren en X, en una pestaña nueva, sin costo.
 
 ### Sugerencias y destacados
 

@@ -203,3 +203,9 @@ it('finds the accounts a biography names, and only those', () => {
   const bio = 'Hola @invented_a\n@b!';
   expect(splitMentions(bio).map((x) => x.text).join('')).toBe(bio);
 });
+
+it('finds the hashtags of a biography', () => {
+  const tags = (text: string) => splitMentions(text).flatMap((x) => x.tag ?? []);
+  expect(tags('#Invented, #UnSoplitoMás (#niñez2030) @a #2030clima')).toEqual(['Invented', 'UnSoplitoMás', 'niñez2030', '2030clima']);
+  expect(tags('#1 in sales, a#b x.example/#part ## &#39; #')).toEqual([]);
+});

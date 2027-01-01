@@ -685,6 +685,17 @@ export function aboutDialog(): void {
     className: 'modal-about',
     body: [
       h('div', { class: 'about-head' }, logo(40), h('div', {}, h('strong', {}, `SnakeHeads ${__APP_VERSION__}`), h('p', { class: 'muted' }, t('Look at the connections between X profiles by hand.', 'Mira a mano las conexiones entre perfiles de X.')))),
+      notice(
+        'info',
+        h(
+          'span',
+          {},
+          h('strong', {}, t('How you use it is your responsibility.', 'El uso que le des es tu responsabilidad.')),
+          ' ',
+          t('What for, how and when is up to you, not to its creator, who takes no part in it and doesn’t see what you look up.', 'Para qué, cómo y cuándo lo decides tú, no su creadora, que no participa ni ve lo que consultas.'),
+        ),
+        'warn',
+      ),
       peopleNotice(),
       h(
         'ul',
@@ -701,7 +712,7 @@ export function aboutDialog(): void {
         h('a', { href: 'https://docs.x.com/developer-terms/policy', target: '_blank', rel: 'noopener noreferrer' }, t('X developer policy', 'Política para desarrolladores de X')),
         h('a', { href: '/THIRD_PARTY_LICENSES.txt', target: '_blank' }, t('Open-source licenses', 'Licencias de código abierto')),
       ),
-      h('p', { class: 'muted small' }, t('Not made by or associated with X.', 'No es un producto de X ni está asociado con X.')),
+      h('p', { class: 'muted small' }, t('Not made by or associated with X. Offered as is, without warranty.', 'No es un producto de X ni está asociado con X. Se ofrece tal como está, sin garantías.')),
     ],
   });
 }

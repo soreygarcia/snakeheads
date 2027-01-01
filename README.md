@@ -109,6 +109,8 @@ Si la descargaste como ZIP: descárgalo otra vez, descomprímelo en una carpeta 
 
 SnakeHeads es un proyecto independiente, sin relación con X, y se ofrece tal como está, sin garantías. Corre en tu propio computador: quien publica este código no ve qué consultas, no recibe tus datos ni tus claves, y no participa en el uso que le des. Cada persona responde por lo que hace con ella y por cumplir las reglas de X y las leyes de su país.
 
+El código tiene [licencia MIT](LICENSE): puedes usarlo, copiarlo y modificarlo libremente si conservas ese aviso.
+
 ## Qué hace cada cosa
 
 ### Colores por seguidos y seguidores

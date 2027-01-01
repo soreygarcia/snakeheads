@@ -1,7 +1,8 @@
 import { splitMentions } from '../data/project';
 import { pageOf, type Category, type Past, type Profile, type Side } from '../data/model';
 import { isSeen, type Advice, type Reason } from '../data/advice';
-import { leanOf } from '../data/patterns';
+import { leanOf, type ChartId } from '../data/patterns';
+import { amplified, totalOf } from '../data/extras';
 import { hasDefaultPhoto } from '../data/shared';
 import type { Refusal } from '../data/gate';
 import { nodeName, type GraphIndex } from '../graph/graph';
@@ -30,6 +31,10 @@ export interface DetailsHost {
   /** Go to an account named in a biography, or offer to add it. */
   onMention(username: string): void;
   onRefresh(id: string): void;
+  /** Offer what else can be asked about it. */
+  onAskMore(id: string): void;
+  /** See it in Patterns, chosen among the rest. */
+  onChart(id: string, chart: ChartId): void;
   onNotes(id: string, text: string): void;
   onNotesDone(): void;
   /** Turn a category on or off; null removes them all. */
@@ -111,6 +116,7 @@ export function detailsFor(p: Profile, graph: GraphIndex, host: DetailsHost): HT
       { class: 'details-actions' },
       pageLink(p, 'profile', 'btn small', icon('external', 16), t('View profile', 'Ver perfil')),
       h('button', { class: 'btn small', type: 'button', title: t('Ask X for this profile again (1 profile)', 'Pedirle a X este perfil otra vez (1 perfil)'), onclick: () => host.onRefresh(p.id) }, icon('refresh', 16), t('Update…', 'Actualizar…')),
+      h('button', { class: 'btn small ask-more', type: 'button', onclick: () => host.onAskMore(p.id) }, icon('plus', 16), t('Ask for more…', 'Consultar más…')),
     ),
     p.bio.trim() ? h('div', { class: 'details-description' }, ...bioWithLinks(p, host)) : h('p', { class: 'details-description empty' }, t('No biography.', 'Sin biografía.')),
     h('dl', { class: 'stats' }, stat(p.followers, t('Followers', 'Seguidores'), 'followers'), stat(p.following, t('Following', 'Seguidos'), 'following'), stat(p.posts, t('Posts', 'Publicaciones'), 'profile')),
@@ -124,6 +130,7 @@ export function detailsFor(p: Profile, graph: GraphIndex, host: DetailsHost): HT
       askedDate(t('Followers requested', 'Seguidores consultados'), p.followersAt),
       askedDate(t('Following requested', 'Seguidos consultados'), p.followingAt ?? null),
     ),
+    postingSection(p, host),
     moreAbout(p, host.photos),
     pagesOnX(p),
     changes(p),
@@ -134,6 +141,27 @@ export function detailsFor(p: Profile, graph: GraphIndex, host: DetailsHost): HT
     postsSection(p, graph, host),
     connections(p, graph, host),
     h('div', { class: 'danger-zone' }, h('button', { class: 'btn danger-ghost small', type: 'button', onclick: () => host.onDelete(p.id) }, icon('trash', 16), t('Delete this profile’s data…', 'Eliminar los datos de este perfil…'))),
+  );
+}
+
+/** What was asked about its tweets and lists, in short: the rest is in Patterns. */
+function postingSection(p: Profile, host: DetailsHost): HTMLElement | null {
+  const { activity, tweets, lists } = p;
+  if (!activity && !tweets && !lists) return null;
+  const see = (chart: ChartId, text: string) => h('button', { class: 'link-btn small', type: 'button', onclick: () => host.onChart(p.id, chart) }, text);
+  const kinds = (kind: string) => tweets?.filter((x) => x.kind === kind).length ?? 0;
+  const row = (title: string, at: string, text: string, ...more: Child[]) => h('div', { class: 'posting-row' }, h('p', {}, h('strong', {}, title), ' ', text, h('span', { class: 'muted' }, ` · ${formatRelative(new Date(at))}`)), ...more);
+  return h(
+    'section',
+    { class: 'details-connections' },
+    h('h3', { class: 'section-label' }, t('What it posts', 'Lo que publica')),
+    activity ? row(t('Per hour:', 'Por hora:'), activity.at, t(`${formatNumber(totalOf(activity))} tweets in ${Math.max(1, Math.round(activity.hours.length / 24))} days`, `${formatNumber(totalOf(activity))} tuits en ${Math.max(1, Math.round(activity.hours.length / 24))} días`), see('week', t('See the week', 'Ver la semana'))) : null,
+    tweets
+      ? row(t('Latest tweets:', 'Últimos tuits:'), p.tweetsAt!, t(`${kinds('repost')} reposts, ${kinds('reply')} answers, ${kinds('quote')} quotes and ${kinds('post')} of its own`, `${kinds('repost')} reposts, ${kinds('reply')} respuestas, ${kinds('quote')} citas y ${kinds('post')} propios`),
+          h('ul', { class: 'chips' }, ...amplified([p]).slice(0, 5).map((x) => h('li', {}, h('button', { class: 'chip', type: 'button', onclick: () => host.onMention(x.name) }, `@${x.name}`, h('span', { class: 'muted' }, x.tweets))))),
+          see('amplified', t('See who it amplifies', 'Ver a quién amplifica')))
+      : null,
+    lists ? row(t('Lists:', 'Listas:'), p.listsAt!, lists.length ? lists.slice(0, 3).map((x) => x.name).join(', ') + (lists.length > 3 ? t(` and ${lists.length - 3} more`, ` y ${lists.length - 3} más`) : '') : t('none', 'ninguna'), lists.length ? see('lists', t('See lists in common', 'Ver listas en común')) : null) : null,
   );
 }
 

@@ -3,6 +3,9 @@ import { h, portal, type Child } from './dom';
 import { icon, logo } from './icons';
 import { CATEGORY_PALETTE, cleanSettings, MAX_PER_CLICK, type Category, type Settings } from '../data/model';
 import type { Credentials } from '../data/file';
+import type { Profile } from '../data/model';
+import { parseWords } from '../data/extras';
+import { extraChecks, type Choice, type ExtrasFor } from './extras';
 import { MIN_PASSWORD } from '../data/crypto';
 import { newId } from '../data/project';
 import { formatUsd } from './format';
@@ -319,22 +322,27 @@ export function newProjectDialog(settings: Settings, start: (username: string, s
 
 /** Limits, what this session has used, and the keys. */
 /** One more profile for the open project, by hand. The main one doesn't change. */
-export function addProfileDialog(o: { note: string | null; /** Already written, to confirm or change. */ name: string; usd: number; known: (username: string) => boolean; parse: (text: string) => string | null; add: (username: string) => Promise<string | null> }): void {
+export function addProfileDialog(o: { note: string | null; /** Already written, to confirm or change. */ name: string; usd: number; known: (username: string) => Profile | null; parse: (text: string) => string | null; extras: Omit<ExtrasFor, 'profile' | 'post'>; /** Look for profiles by a word. */ find: () => void; add: (username: string, picks: Choice[], usd: number) => Promise<string | null> }): void {
   const username = h('input', { class: 'input', type: 'text', placeholder: '@', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', maxlength: '80', value: o.name });
   const cost = h('p', { class: 'cost-line', 'aria-live': 'polite' });
   const error = errorLine();
   const say = () => {
     const name = o.parse(username.value);
-    cost.textContent = name && o.known(name) ? t(`You already have @${name}: this asks X for nothing.`, `Ya tienes a @${name}: esto no le pide nada a X.`) : t(`This asks X for 1 profile · about ${formatUsd(o.usd)}`, `Esto le pide a X 1 perfil · cerca de ${formatUsd(o.usd)}`);
+    const extra = checks.usd();
+    const had = name && o.known(name);
+    cost.textContent = extra ? t(`In total, about ${formatUsd(extra + (had ? 0 : o.usd))} at most.`, `En total, cerca de ${formatUsd(extra + (had ? 0 : o.usd))} como máximo.`) + (had ? t(' You already have the profile.', ' El perfil ya lo tienes.') : '') : had ? t(`You already have @${name}: this asks X for nothing.`, `Ya tienes a @${name}: esto no le pide nada a X.`) : t(`This asks X for 1 profile · about ${formatUsd(o.usd)}`, `Esto le pide a X 1 perfil · cerca de ${formatUsd(o.usd)}`);
   };
+  const checks = extraChecks(o.extras, () => say());
   username.addEventListener('input', say);
-  say();
-  showDialog({
+  checks.update();
+  const dialog = showDialog({
     title: t('Add a profile', 'Agregar un perfil'),
     form: true,
     body: [
       field(t('Profile', 'Perfil'), username, t('Username on X, or a link to the profile', 'Usuario en X, o un enlace al perfil')),
       h('p', { class: 'field-hint' }, t('Your main profile doesn’t change. This one may start loose: get its followers, a few at a time, and see whether they lead to it.', 'Tu perfil principal no cambia. Este puede empezar suelto: trae sus seguidores, de a pocos, y mira si llegan hasta él.')),
+      h('button', { class: 'link-btn small', type: 'button', onclick: () => (dialog.close(), o.find()) }, t('Don’t know the username? Find profiles by a word…', '¿No sabes el usuario? Buscar perfiles por una palabra…')),
+      h('details', { class: 'more-extras' }, h('summary', {}, t('What else do you want to ask?', '¿Qué más quieres consultar?')), h('p', { class: 'field-hint' }, t('Optional: each one is paid apart.', 'Opcional: cada cosa se paga aparte.')), checks.el),
       cost,
       o.note ? h('p', { class: 'field-hint' }, o.note) : null,
       error.el,
@@ -348,11 +356,46 @@ export function addProfileDialog(o: { note: string | null; /** Already written, 
           error.clear();
           const name = o.parse(username.value);
           if (!name) return error.show(t('Enter a username like @name: letters, numbers and _, up to 15.', 'Escribe un usuario como @nombre: letras, números y _, hasta 15.'), username);
-          return o.add(name).then((problem) => (problem ? error.show(problem) : undefined));
+          const picks = checks.picks(error);
+          if (!picks) return false;
+          return o.add(name, picks, checks.usd()).then((problem) => (problem ? error.show(problem) : undefined));
         },
       },
     ],
     initialFocus: username,
+  });
+}
+
+/** Profiles that X finds by a word in their name, username or biography. */
+export function findDialog(o: { max: number; usd: number; note: string | null; problem: () => string | null; go: (words: string) => void }): void {
+  const words = h('input', { class: 'input', type: 'text', autocomplete: 'off', spellcheck: 'false', maxlength: '50' });
+  const error = errorLine();
+  showDialog({
+    title: t('Find profiles by a word', 'Buscar perfiles por una palabra'),
+    form: true,
+    body: [
+      field(t('Word', 'Palabra'), words, t('X chooses who comes. They arrive loose, in a group of their own.', 'X decide quiénes vienen. Llegan sueltos, en un grupo propio.')),
+      h('p', { class: 'cost-line' }, t(`Up to ${o.max} profiles · about ${formatUsd(o.usd)} at most.`, `Hasta ${o.max} perfiles · cerca de ${formatUsd(o.usd)} como máximo.`)),
+      o.note ? h('p', { class: 'field-hint' }, o.note) : null,
+      error.el,
+    ],
+    actions: [
+      { label: t('Cancel', 'Cancelar') },
+      {
+        label: t('Find', 'Buscar'),
+        primary: true,
+        onClick: () => {
+          error.clear();
+          const text = parseWords(words.value);
+          if (!text) return error.show(t('Write from 2 to 50 letters or numbers, without signs.', 'Escribe de 2 a 50 letras o números, sin signos.'), words);
+          const problem = o.problem();
+          if (problem) return error.show(problem);
+          o.go(text);
+          return;
+        },
+      },
+    ],
+    initialFocus: words,
   });
 }
 
@@ -398,6 +441,7 @@ export function noteDialog(o: { from: string; others: string[]; add: (other: str
 export function limitsDialog(o: { settings: Settings; used: string; onHistory: () => void; connected: boolean; hasKeys: boolean; onSave: (s: Settings) => void; onForget: () => void; onConnect: () => void }): void {
   const limits = limitFields(o.settings);
   const price = h('input', { class: 'input', type: 'number', min: '0.001', max: '1', step: '0.001', value: o.settings.pricePerProfile, inputmode: 'decimal' });
+  const perPost = h('input', { class: 'input', type: 'number', min: '0.001', max: '1', step: '0.001', value: o.settings.pricePerPost, inputmode: 'decimal' });
   const error = errorLine();
   const dialog = showDialog({
     title: t('Limits and connection', 'Límites y conexión'),
@@ -406,6 +450,7 @@ export function limitsDialog(o: { settings: Settings; used: string; onHistory: (
       h('p', { class: 'cost-line' }, o.used),
       h('button', { class: 'btn small', type: 'button', onclick: () => (dialog.close(), o.onHistory()) }, icon('history', 16), t('Spending history…', 'Historial de gasto…')),
       limits.row,
+      field(t('Approximate price per tweet, list or count (USD)', 'Precio aproximado por tuit, lista o conteo (USD)'), perPost, t('0.005 in January 2027.', '0,005 en enero de 2027.')),
       field(t('Approximate price per profile (USD)', 'Precio aproximado por perfil (USD)'), price, t('0.01 in December 2026. X can change it: the current price is at console.x.com.', '0,01 en diciembre de 2026. X puede cambiarlo: el precio vigente está en console.x.com.')),
       h(
         'div',
@@ -430,7 +475,9 @@ export function limitsDialog(o: { settings: Settings; used: string; onHistory: (
           if (!limits.check(error)) return false;
           const p = Number(price.value);
           if (!(p >= 0.001 && p <= 1)) return error.show(t('Enter a price from 0.001 to 1.', 'Escribe un precio de 0,001 a 1.'), price);
-          o.onSave(cleanSettings({ perClick: Number(limits.perClick.value), capUsd: Number(limits.cap.value), pricePerProfile: p }));
+          const q = Number(perPost.value);
+          if (!(q >= 0.001 && q <= 1)) return error.show(t('Enter a price from 0.001 to 1.', 'Escribe un precio de 0,001 a 1.'), perPost);
+          o.onSave(cleanSettings({ perClick: Number(limits.perClick.value), capUsd: Number(limits.cap.value), pricePerProfile: p, pricePerPost: q }));
           return;
         },
       },

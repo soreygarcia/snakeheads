@@ -62,13 +62,15 @@ export interface Filters {
   relation: Relation | null;
   minFollowers: number;
   starred: boolean;
-  /** Id of a post: only those who reposted it. */
+  /** Id of a post or a topic: only those who reposted it, or are in it. */
   post: string | null;
   /** Ids of the profiles whose followers to see, together with them. None: everyone. */
   groups: string[];
+  /** Only those whose tweets or rhythm were asked for. */
+  extras: boolean;
 }
-export const noFilters = (): Filters => ({ relation: null, minFollowers: 0, starred: false, post: null, groups: [] });
-export const hasFilters = (f: Filters): boolean => !!f.relation || f.minFollowers > 0 || f.starred || !!f.post || f.groups.length > 0;
+export const noFilters = (): Filters => ({ relation: null, minFollowers: 0, starred: false, post: null, groups: [], extras: false });
+export const hasFilters = (f: Filters): boolean => !!f.relation || f.minFollowers > 0 || f.starred || !!f.post || f.groups.length > 0 || f.extras;
 
 /** The profiles the map was built from: the main one, those added by hand and those whose followers were asked for. */
 export function startingPoints(project: Project): { id: string; name: string; count: number }[] {
@@ -96,16 +98,16 @@ function membersOf(profiles: Profile[], follows: Follow[]): Map<string, Set<stri
 }
 
 /** Those the person wants to see. An unknown number of followers is kept: it isn't a low one. */
-export function applyFilters(profiles: Profile[], f: Filters, posts: Post[] = [], follows: Follow[] = []): Profile[] {
+export function applyFilters(profiles: Profile[], f: Filters, posts: Pick<Post, 'id' | 'people'>[] = [], follows: Follow[] = []): Profile[] {
   const targets = new Set(f.groups);
   const near = targets.size ? membersOf(profiles, follows) : null;
   const members = near && new Set([...targets].flatMap((id) => [id, ...(near.get(id) ?? [])]));
   const post = f.post ? posts.find((x) => x.id === f.post) : undefined;
   const people = post && new Set(post.people);
-  return profiles.filter((p) => (!members || members.has(p.id)) && (!people || people.has(p.id)) && (!f.relation || relationOf(p) === f.relation) && (p.followers === null || p.followers >= f.minFollowers) && (!f.starred || p.starred));
+  return profiles.filter((p) => (!members || members.has(p.id)) && (!people || people.has(p.id)) && (!f.relation || relationOf(p) === f.relation) && (p.followers === null || p.followers >= f.minFollowers) && (!f.starred || p.starred) && (!f.extras || !!p.activity || !!p.tweets || !!p.lists));
 }
 
-export type ChartId = 'created' | 'rhythm' | 'following' | 'likes' | 'shared' | 'hours' | 'recent' | 'media' | 'verified' | 'places' | 'arrival' | 'words' | 'traits' | 'alike' | 'groups' | 'gallery' | 'starred' | 'pending';
+export type ChartId = 'created' | 'rhythm' | 'following' | 'likes' | 'shared' | 'hours' | 'recent' | 'media' | 'verified' | 'places' | 'arrival' | 'words' | 'traits' | 'alike' | 'groups' | 'gallery' | 'starred' | 'pending' | 'week' | 'clock' | 'amplified' | 'repeated' | 'topics' | 'lists' | 'times';
 /** Those that place each profile by two of its numbers. The rest are lists, cards or small maps. */
 const PLOTTED: ChartId[] = ['created', 'rhythm', 'following', 'likes', 'hours', 'recent', 'media', 'verified'];
 export const isPlotted = (chart: ChartId): boolean => PLOTTED.includes(chart);

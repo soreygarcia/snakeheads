@@ -1,7 +1,7 @@
 import { cleanSettings, followKey, type Category, type Follow, type FollowerPage, type Past, type Post, type Profile, type Project, type Settings, type Side, type XUser } from './model';
 
 export function emptyProject(settings?: Partial<Settings>): Project {
-  return { title: '', head: null, settings: cleanSettings(settings), categories: [], profiles: [], follows: [], posts: [], spending: [] };
+  return { title: '', head: null, settings: cleanSettings(settings), categories: [], profiles: [], follows: [], posts: [], topics: [], spending: [] };
 }
 
 export interface MergeResult {
@@ -159,6 +159,9 @@ export function projectFrom(project: Project, head: string, settings: Settings):
     profiles,
     follows: project.follows.filter((f) => kept.has(f.source) && kept.has(f.target)),
     posts,
+    topics: project.topics
+      .map((x) => ({ ...x, uses: x.uses.filter((u) => kept.has(u.author)), ...(x.people ? { people: x.people.filter((id) => kept.has(id)) } : {}) }))
+      .filter((x) => x.counts || x.uses.length || x.people?.length),
     // That was paid in the other project, and is in its history.
     spending: [],
   });
@@ -169,8 +172,14 @@ export function removeProfile(project: Project, id: string): void {
   project.profiles = project.profiles.filter((p) => p.id !== id);
   project.follows = project.follows.filter((f) => f.source !== id && f.target !== id);
   for (const x of project.posts) x.people = x.people.filter((p) => p !== id);
+  for (const x of project.topics) {
+    x.uses = x.uses.filter((u) => u.author !== id);
+    if (x.people) x.people = x.people.filter((p) => p !== id);
+  }
+  for (const x of project.posts) if (x.times) delete x.times[id];
+  project.topics = project.topics.filter((x) => (x.counts || x.uses.length || x.people?.length) && !(x.text === id && (x.kind === 'mentions' || x.kind === 'affiliates')));
   // What it cost stays; who it was about doesn't.
-  for (const x of project.spending) if (x.kind !== 'reposts' && x.about === id) delete x.about;
+  for (const x of project.spending) if (x.about === id && !['reposts', 'times', 'replies', 'count', 'people', 'members', 'found'].includes(x.kind)) delete x.about;
   if (project.head === id) project.head = project.profiles[0]?.id ?? null;
 }
 

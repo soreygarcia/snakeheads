@@ -49,15 +49,24 @@ Sirve, por ejemplo, para entender cómo se conectan entre sí los **influencers 
 
 ![El oso polar en chancletas, todavía suelto, y los demás destacados](docs/destacados.webp)
 
+**Quiénes publican a la misma hora.** Cada fila es una cuenta; los copos de nieve se despiertan todos a la vez:
+
+![Siete días, hora por hora: seis copos de nieve publican exactamente a las mismas horas](docs/semana.webp)
+
+| | |
+| --- | --- |
+| **Cuándo se habló de algo, y quiénes.** El pico de un hashtag y las cuentas que lo publicaron con segundos de diferencia.<br>![El pico de #UnSoplitoMás, con 14 perfiles que publicaron en 38 segundos](docs/temas.webp) | **A quién amplifican.** Las cuentas que varios repostean, responden o citan.<br>![La empresa de abanicos, la más amplificada](docs/amplifican.webp) |
+| **Tú eliges qué consultar.** Todo empieza apagado y con su costo al lado.<br>![Opciones para consultar más de un perfil, con el costo de cada una](docs/consultar.webp) | **Cuánto has gastado**, por tipo de consulta y por fecha.<br>![El historial de gasto del ejemplo](docs/gasto.webp) |
+
 ### El ejemplo
 
-En la pantalla de inicio, pulsa **Ver un ejemplo absurdo**. Trae influencers del clima totalmente inventados y todos los botones funcionan: traer seguidores y seguidos, agregar perfiles, reposts, patrones, categorías y guardar. No necesita claves, no consulta a X y no cuesta nada; el gasto que muestra es de mentira. Sus usuarios tienen más letras de las que X permite, para que no coincidan con nadie real.
+En la pantalla de inicio, pulsa **Ver un ejemplo absurdo**. Trae influencers del clima totalmente inventados y todos los botones funcionan: traer seguidores y seguidos, agregar perfiles, consultar sus tuits o listas, reposts, patrones, categorías y guardar. No necesita claves, no consulta a X y no cuesta nada; el gasto que muestra es de mentira. Sus usuarios tienen más letras de las que X permite, para que no coincidan con nadie real.
 
 ## Úsala con perfiles reales
 
 > **Antes de empezar.** Son perfiles de personas reales y una sospecha no es una prueba. La app solo muestra: no da puntajes ni dice quién es un bot. Cada persona usa sus propias claves de X y responde por el uso que le dé. Las [reglas de X](https://docs.x.com/developer-terms/policy) restringen investigar a sus usuarios e identificar bots sin su permiso escrito.
 
-Necesitas una cuenta de desarrollador de X, con tu propia app y créditos. **X cobra por cada perfil que traes** (cerca de 0,01 USD). La app siempre te dice el costo y te pregunta antes.
+Necesitas una cuenta de desarrollador de X, con tu propia app y créditos. **X cobra por cada perfil que traes** (cerca de 0,01 USD) y por cada tuit o lista (cerca de 0,005 USD). La app siempre te dice el costo y te pregunta antes.
 
 ### 1. Consigue tus claves de X
 
@@ -133,6 +142,28 @@ Arriba del mapa, **Todos**, **Seguidores** y **Seguidos** eligen qué ver alrede
 
 Pulsa **+ Perfil…** arriba del mapa y escribe el usuario. Se agrega a tu proyecto sin cambiar el perfil principal, aunque quede suelto. Trae sus seguidores de a pocos: cuando algo lo una con el principal, el panel muestra el **Camino hasta** él. Agregarlo cuesta 1 perfil; si ya lo tenías, nada.
 
+¿No sabes el usuario? En la misma ventana puedes **buscar perfiles por una palabra**.
+
+### Consultar más
+
+El botón **Consultar más…** está en el panel de cada perfil y en el de cada tuit. Las mismas opciones salen al agregar un perfil y al pedir los reposts de un tuit. Todo empieza apagado: marca solo lo que necesites y mira el total antes de confirmar.
+
+| Qué puedes pedir | Costo aproximado | Dónde se mira (Patrones → Qué publican) |
+| --- | --- | --- |
+| Cuántos tuits publicó por hora, últimos 7 días | 0,005 USD | La semana · Horas del día |
+| Sus últimos tuits: a quién repostea, responde o cita, y qué hashtags y enlaces usa | 0,10 por 20 | A quién amplifican · Qué repiten |
+| Quiénes la mencionan | 0,30 por 20 | Temas y grupos |
+| Listas públicas donde está (y luego, sus miembros) | 0,10 por 20 | Listas en común |
+| Cuentas afiliadas a una organización | 0,20 por 20 | Temas y grupos |
+| Cuánto se usó un hashtag, enlace o frase, últimos 7 días | 0,005 USD | Temas y grupos |
+| Quiénes lo publicaron, últimos 7 días | 0,30 por 20 | Temas y grupos |
+| De un tuit: a qué hora lo reposteó cada quien | 0,10 por 20 | Hora de los reposts |
+| De un tuit: quiénes respondieron, últimos 7 días | 0,30 por 20 | Temas y grupos |
+
+- Si marcas varias, salen una por una, con 3 segundos de pausa. Puedes parar cuando quieras, y la app para sola si X pide esperar.
+- Si ya tienes algo, dice de cuándo es. De los tuits puedes pedir solo lo nuevo o los más antiguos; lo que llega se suma a lo que había, sin repetirse.
+- **La app no guarda lo que dicen los tuits.** El texto se descarta en tu computador: solo quedan la fecha, el tipo, a quién va dirigido y sus hashtags y enlaces.
+
 ### Cuentas y hashtags de una biografía
 
 En el panel, cada **@cuenta** que aparece en la biografía se puede pulsar. Si ya está en tu proyecto, vas a ella sin costo. Si no está, lleva un **+**: la app te dice el costo (1 perfil) y te pregunta antes de agregarla. Queda destacada y puede quedar suelta, porque nombrar a alguien no es seguirlo.
@@ -159,7 +190,7 @@ Pulsa **Reposts…** arriba del mapa y pega el enlace del tuit. Se abre en una v
 
 Arriba a la izquierda del mapa puedes pasar a **Patrones**. Usa solo los perfiles que ya tienes: no consulta a X ni cuesta nada. Pulsa a alguien, en el gráfico o en la lista, para verlo en el centro del mapa, aunque esté suelto; al volver, tus filtros siguen puestos. En la lista, los datos con borde de color son los que hacen brillar a un perfil en el mapa: pasa el mouse para leer por qué, o pulsa una de las etiquetas de arriba para ver solo a esos.
 
-Todo está repartido en cuatro preguntas:
+Todo está repartido en cinco preguntas:
 
 **Cuándo nacieron**
 - **Fecha de creación** y **Día y hora** (UTC): las cuentas creadas por las mismas fechas quedan juntas.
@@ -168,6 +199,13 @@ Todo está repartido en cuatro preguntas:
 **Cómo se comportan**
 - **Ritmo** y **Ritmo reciente:** publicaciones por día, desde siempre y entre las dos últimas fechas en que llegó de X.
 - **Seguidos y seguidores**, **Publicaciones y likes** (sus reposts también cuentan), **Fotos y videos** y **Seguidores verificados.**
+
+**Qué publican** (solo de las cuentas en las que lo pediste con **Consultar más…**)
+- **La semana** y **Horas del día:** cuándo publica cada quien. Quienes publican a la vez quedan alineados.
+- **A quién amplifican** y **Qué repiten:** cuentas, hashtags y enlaces, primero los que varios tienen en común.
+- **Temas y grupos:** el pico de un hashtag, enlace o frase y quiénes lo publicaron; menciones, respuestas, miembros de listas, afiliadas y búsquedas.
+- **Hora de los reposts:** quiénes repostearon con segundos de diferencia.
+- **Listas en común:** quiénes están en las mismas listas públicas.
 
 **Qué comparten**
 - **En común:** mismo enlace, biografía, nombre, ubicación, mención o día de creación. Puede ser casualidad.
@@ -181,13 +219,13 @@ Todo está repartido en cuatro preguntas:
 - **Por mirar:** las sugerencias una por una, con **Destacar**, **Ya lo vi** y **Siguiente**.
 - **Galería:** fotos, nombres y biografías de un vistazo.
 
-Los filtros están en dos menús. **Todas las cuentas** deja ver solo los seguidores (y los seguidos, si los trajiste) de una o varias de tus cuentas. **Filtros** separa por la relación entre seguidos y seguidores, por un mínimo de seguidores o solo los destacados. La estrella la pones tú; la app no destaca a nadie por su cuenta.
+Los filtros están en dos menús. **Todas las cuentas** deja ver solo los seguidores (y los seguidos, si los trajiste) de una o varias de tus cuentas. **Filtros** separa por la relación entre seguidos y seguidores, por un mínimo de seguidores, por quienes repostearon un tuit o están en un tema, solo los destacados o solo quienes tienen datos de lo que publican. La estrella la pones tú; la app no destaca a nadie por su cuenta.
 
 Arrastra sobre un gráfico para elegir un grupo (con Shift agregas más). El grupo sigue elegido en los otros gráficos y puedes ponerle categorías tuyas. La lista de abajo se ordena al pulsar cada título. Un patrón es una pista para mirar mejor, no una prueba, y los seguidores que trajiste no representan a todos.
 
 ### Historial de gasto
 
-El botón del reloj, junto al gasto de la sesión, muestra lo que ha costado el proyecto: el **total**, por **tipo de consulta** (seguidores, seguidos, reposts, perfiles sueltos) y por **fecha**. Pulsa un día para ver cada consulta. Se guarda en el archivo del proyecto, y “Deshacer” no lo borra. Cada archivo lleva solo su propio gasto. Si tu archivo es anterior a esta función, la app calcula lo pasado con las fechas que ya tenía.
+El botón del reloj, junto al gasto de la sesión, muestra lo que ha costado el proyecto: el **total**, por **tipo de consulta** (seguidores, reposts, tuits, menciones, listas…) y por **fecha**. Pulsa un día para ver cada consulta. Se guarda en el archivo del proyecto, y “Deshacer” no lo borra. Cada archivo lleva solo su propio gasto. Si tu archivo es anterior a esta función, la app calcula lo pasado con las fechas que ya tenía.
 
 ### Para no pagar dos veces
 
@@ -207,6 +245,8 @@ Look by hand at who follows whom on X.
 3. Open a terminal in that folder. The first time, run `npm install`.
 4. Run `npm start`. It opens in your browser. Press `Ctrl+C` to stop.
 
+You can also ask, with checks that start off and show their price, for an account's tweets per hour, its latest tweets (who it amplifies, never the text), mentions and lists, for how much a hashtag, link or phrase was used and by whom, and for when each one reposted a post. Everything you ask for has its own screen in **Patterns → What they post**.
+
 To look around first, press **See a silly example** on the start screen: invented climate influencers, every button working, no keys, no requests to X and no cost. A real use could be seeing how influencers who talk about climate change are connected.
 
 You need the Consumer Key and Secret (or the Bearer Token) of your own X app, plus credits; the start screen explains how to get them. You type them in the app when you start a project, never in a file here. Every request comes from a click, one at a time, up to 50 followers, with the approximate cost shown first and a session cap. Nothing is stored in the browser except language and theme. Projects are saved where you choose: without keys (recommended), with your keys encrypted, or fully encrypted. A forgotten password can't be recovered.
@@ -223,10 +263,10 @@ Nada de esto hace falta para usar la app.
 
 ## Consultas y gasto
 
-- Cada consulta sale de un clic. No hay nada automático ni reintentos.
+- Cada consulta sale de un clic. No hay nada automático ni reintentos. Si marcas varias opciones, salen solo esas, en orden.
 - Una a la vez, con 3 segundos de pausa. De 1 a 50 perfiles por clic (empieza en 20).
 - Antes de traer seguidores o seguidos ves cuántos perfiles se piden y el costo aproximado. La app para antes de pasar tu tope de la sesión (empieza en 2 USD).
-- El precio aproximado es de 0,01 USD por perfil (diciembre de 2026). X puede cambiarlo; se edita en “Límites y conexión”. El gasto real es el que muestra X.
+- El precio aproximado es de 0,01 USD por perfil y 0,005 por tuit, lista o conteo (enero de 2027). X puede cambiarlo; se edita en “Límites y conexión”. El gasto real es el que muestra X.
 - Si X pide esperar, la app para y te dice a qué hora puedes seguir.
 
 ## Por qué no es una página web normal

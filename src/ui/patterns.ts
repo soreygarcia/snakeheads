@@ -1,4 +1,4 @@
-import type { Category, Follow, Post, Profile } from '../data/model';
+import type { Category, Follow, Post, Profile, Topic, TweetKind, XList } from '../data/model';
 import type { Advice, Reason } from '../data/advice';
 import { placesOf } from '../data/places';
 import { foldText } from '../data/project';
@@ -12,6 +12,8 @@ import { pieSlices } from './pie';
 import { icon } from './icons';
 import { reasonText, swatch } from './details';
 import { alikeView, arrivalView, galleryView, groupsView, pendingView, starredView, traitsView, type Stage } from './people';
+import { amplifiedView, clockView, listsView, repeatedView, timesView, topicsView, weekView } from './posting';
+import { hasExtras, peopleOf } from '../data/extras';
 import { svg } from './svg';
 import { commonWords } from '../data/insights';
 import type { GraphIndex } from '../graph/graph';
@@ -23,12 +25,19 @@ export interface PatternsHost {
   onSeen(id: string): void;
   /** Add a category to several profiles, or remove it from them (null: remove them all). */
   onAssign(ids: string[], category: string | null | 'new', on: boolean): void;
+  onMention(username: string): void;
+  onWords(words: string): void;
+  onList(list: XList): void;
+  onTopic(topic: Topic): void;
+  onDropTopic(id: string): void;
+  onPost(id: string): void;
 }
 
 export interface PatternsData {
   profiles: Profile[];
   categories: Category[];
   posts: { id: string; name: string; post: Post }[];
+  topics: { topic: Topic; name: string }[];
   follows: Follow[];
   /** What the map was built from, to look at one part of it. */
   groups: { id: string; name: string; count: number }[];
@@ -55,6 +64,8 @@ export interface PatternsState {
   placeParts: boolean;
   placeSearch: string;
   emojis: boolean;
+  amplified: TweetKind | 'all';
+  repeated: 'tags' | 'links';
   /** Which of the pending ones is on screen. */
   pendingAt: number;
   /** The chart last seen in each section. */
@@ -62,17 +73,18 @@ export interface PatternsState {
 }
 
 /** What the person wants to know, and the charts that show it. */
-type SectionId = 'when' | 'how' | 'alike' | 'who';
+type SectionId = 'when' | 'how' | 'posting' | 'alike' | 'who';
 const SECTIONS: Record<SectionId, ChartId[]> = {
   when: ['created', 'hours', 'arrival'],
   how: ['rhythm', 'recent', 'following', 'likes', 'media', 'verified'],
+  posting: ['week', 'clock', 'amplified', 'repeated', 'topics', 'times', 'lists'],
   alike: ['shared', 'alike', 'traits', 'places', 'words', 'groups'],
   who: ['starred', 'pending', 'gallery'],
 };
 const sectionOf = (chart: ChartId): SectionId => (Object.keys(SECTIONS) as SectionId[]).find((id) => SECTIONS[id].includes(chart))!;
 /** These take the whole height: they already show who each one is. */
-const FULL: ChartId[] = ['arrival', 'alike', 'groups', 'gallery', 'starred', 'pending'];
-export const patternsState = (): PatternsState => ({ chart: 'created', chosen: new Set(), sort: 'created', down: true, filters: noFilters(), placeParts: true, placeSearch: '', emojis: false, pendingAt: 0, last: {} });
+const FULL: ChartId[] = ['arrival', 'alike', 'groups', 'gallery', 'starred', 'pending', 'week', 'clock', 'topics', 'times'];
+export const patternsState = (): PatternsState => ({ chart: 'created', chosen: new Set(), sort: 'created', down: true, filters: noFilters(), placeParts: true, placeSearch: '', emojis: false, amplified: 'all', repeated: 'tags', pendingAt: 0, last: {} });
 
 interface Range {
   x0: number;
@@ -161,8 +173,9 @@ export class PatternsView {
   private get seen(): Profile[] {
     return applyFilters(this.data!.profiles, this.state.filters, this.posts, this.data!.follows);
   }
-  private get posts(): Post[] {
-    return this.data!.posts.map((x) => x.post);
+  /** What people can be filtered by: a post they reposted, or a topic they are in. */
+  private get posts(): Pick<Post, 'id' | 'people'>[] {
+    return [...this.data!.posts.map((x) => x.post), ...this.data!.topics.map((x) => ({ id: x.topic.id, people: peopleOf(x.topic) }))];
   }
 
   private draw(): void {
@@ -202,12 +215,19 @@ export class PatternsView {
       ['starred', t('Highlighted', 'Destacados'), t('Only the ones you highlighted: how they are joined, and one card each to compare them.', 'Solo los que destacaste: cómo se unen, y una ficha de cada uno para compararlos.')],
       ['pending', t('To look at', 'Por mirar'), t('The suggestions, one at a time. You decide.', 'Las sugerencias, una por una. Tú decides.')],
       ['gallery', t('Gallery', 'Galería'), t('Photos, names and biographies at a glance.', 'Fotos, nombres y biografías de un vistazo.')],
+      ['week', t('The week', 'La semana'), t('How many tweets each one posted, hour by hour, on the same dates. Those that post at the same time line up.', 'Cuántos tuits publicó cada quien, hora por hora, en las mismas fechas. Los que publican a la vez quedan alineados.')],
+      ['clock', t('Hours of the day', 'Horas del día'), t('At what hours each one posts. Those with the same busiest hour are together.', 'A qué horas publica cada quien. Los que tienen la misma hora fuerte quedan juntos.')],
+      ['amplified', t('Who they amplify', 'A quién amplifican'), t('The accounts they repost, answer or quote. First, those several of them have in common.', 'Las cuentas que repostean, responden o citan. Primero, las que varios tienen en común.')],
+      ['repeated', t('What they repeat', 'Qué repiten'), t('Hashtags and links of their latest tweets. Sharing one can be a coincidence.', 'Hashtags y enlaces de sus últimos tuits. Compartir uno puede ser casualidad.')],
+      ['topics', t('Topics and groups', 'Temas y grupos'), t('What you asked X about: words, mentions, answers, lists and organizations. Each dot is a tweet.', 'Lo que le preguntaste a X: palabras, menciones, respuestas, listas y organizaciones. Cada punto es un tuit.')],
+      ['times', t('Hour of the reposts', 'Hora de los reposts'), t('When each one reposted. Many within a few seconds are worth a look, but it can be a coincidence.', 'Cuándo reposteó cada quien. Muchos en pocos segundos merecen una mirada, pero puede ser casualidad.')],
+      ['lists', t('Lists in common', 'Listas en común'), t('Public lists where they are. First, those that several share.', 'Listas públicas donde están. Primero, las que varios comparten.')],
       ['places', t('Locations', 'Ubicaciones'), t('Where each profile says it is, most repeated first. Each one writes what it wants: it can be false.', 'Dónde dice estar cada perfil, de la más repetida a la menos. Cada quien escribe lo que quiere: puede ser falso.')],
       ['shared', t('In common', 'En común'), t('What two or more profiles have exactly alike. Sharing something can be a coincidence.', 'Lo que dos o más perfiles tienen exactamente igual. Compartir algo puede ser casualidad.')],
     ];
     const here = sectionOf(chart);
     this.state.last[here] = chart;
-    const sections: Record<SectionId, string> = { when: t('When they were born', 'Cuándo nacieron'), how: t('How they behave', 'Cómo se comportan'), alike: t('What they share', 'Qué comparten'), who: t('Who they are', 'Quiénes son') };
+    const sections: Record<SectionId, string> = { when: t('When they were born', 'Cuándo nacieron'), how: t('How they behave', 'Cómo se comportan'), posting: t('What they post', 'Qué publican'), alike: t('What they share', 'Qué comparten'), who: t('Who they are', 'Quiénes son') };
     this.head.replaceChildren(
       h(
         'div',
@@ -272,7 +292,7 @@ export class PatternsView {
       this.setFilters({ minFollowers: Math.max(0, Math.floor(Number(least.value) || 0)) });
       this.drawFilters();
     });
-    const post = h('select', { class: 'input patterns-post' }, h('option', { value: '' }, t('Any', 'Todos')), ...this.data!.posts.map((x) => h('option', { value: x.id }, x.name)));
+    const post = h('select', { class: 'input patterns-post' }, h('option', { value: '' }, t('Any', 'Todos')), ...this.data!.posts.map((x) => h('option', { value: x.id }, x.name)), ...this.data!.topics.filter((x) => peopleOf(x.topic).length).map((x) => h('option', { value: x.topic.id }, x.name)));
     post.value = filters.post ?? '';
     post.addEventListener('change', () => {
       this.setFilters({ post: post.value || null });
@@ -285,6 +305,13 @@ export class PatternsView {
       this.setFilters({ starred: starred.checked });
       this.drawFilters();
       this.filterBar.querySelector<HTMLElement>('.filter-menu.filters [type=checkbox]')?.focus();
+    });
+    const extras = h('input', { type: 'checkbox', class: 'only-extras' });
+    extras.checked = filters.extras;
+    extras.addEventListener('change', () => {
+      this.setFilters({ extras: extras.checked });
+      this.drawFilters();
+      this.filterBar.querySelector<HTMLElement>('.only-extras')?.focus();
     });
     const { groups } = this.data!;
     const group = (g: (typeof groups)[number]) => {
@@ -309,7 +336,7 @@ export class PatternsView {
       return el;
     };
     const some = filters.groups;
-    const count = [filters.relation, filters.minFollowers, filters.starred, filters.post].filter(Boolean).length;
+    const count = [filters.relation, filters.minFollowers, filters.starred, filters.post, filters.extras].filter(Boolean).length;
     this.filterBar.replaceChildren(
       ...(groups.length > 1
         ? [menu(
@@ -326,8 +353,9 @@ export class PatternsView {
         count > 0,
         h('label', {}, h('span', {}, t('Following and followers', 'Seguidos y seguidores')), relation),
         h('label', {}, h('span', {}, t('Followers, at least', 'Seguidores, mínimo')), least),
-        ...(this.data!.posts.length ? [h('label', {}, h('span', {}, t('Reposted', 'Repostearon')), post)] : []),
+        ...(post.options.length > 1 ? [h('label', {}, h('span', {}, this.data!.topics.length ? t('Reposted, or are in a topic', 'Repostearon, o están en un tema') : t('Reposted', 'Repostearon')), post)] : []),
         h('label', { class: 'inline' }, starred, t('Only highlighted', 'Solo destacados'), ` (${profiles.filter((p) => p.starred).length})`),
+        h('label', { class: 'inline' }, extras, t('Only with data on what they post', 'Solo con datos de lo que publican'), ` (${profiles.filter(hasExtras).length})`),
       ),
       ...(hasFilters(filters) ? [h('button', { class: 'btn small', type: 'button', onclick: () => {
         this.setFilters(noFilters());
@@ -488,13 +516,31 @@ export class PatternsView {
       onSeen: (id) => this.again(() => this.host.onSeen(id)),
       choose: (ids, on, e) => this.choose(ids, on, e),
       gallery: (ids) => this.gallery(ids),
+      barRow: (name, ids, most) => this.barRow(name, ids, most),
+      knows: (name) => this.data!.profiles.some((p) => p.username.toLowerCase() === name.toLowerCase()),
+      onMention: (name) => this.host.onMention(name),
+      onWords: (words) => this.host.onWords(words),
+      onList: (list) => this.host.onList(list),
+      onTopic: (topic) => this.host.onTopic(topic),
+      onDropTopic: (id) => this.host.onDropTopic(id),
+      onPost: (id) => this.host.onPost(id),
     };
+    if (chart === 'amplified')
+      return amplifiedView(stage, this.state.amplified, (kind) => {
+        this.state.amplified = kind;
+        this.again(() => this.drawChart());
+      });
+    if (chart === 'repeated')
+      return repeatedView(stage, this.state.repeated, (what) => {
+        this.state.repeated = what;
+        this.again(() => this.drawChart());
+      });
     if (chart === 'pending')
       return pendingView(stage, this.state.pendingAt, (to) => {
         this.state.pendingAt = to;
         this.again(() => this.drawChart());
       });
-    return { arrival: arrivalView, alike: alikeView, traits: traitsView, groups: groupsView, starred: starredView, gallery: galleryView }[chart as 'gallery'](stage);
+    return { arrival: arrivalView, alike: alikeView, traits: traitsView, groups: groupsView, starred: starredView, gallery: galleryView, week: weekView, clock: clockView, topics: topicsView, times: timesView, lists: listsView }[chart as 'gallery'](stage);
   }
 
   /** Do something that draws the view again, and leave the keyboard where it was. */

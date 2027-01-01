@@ -1,5 +1,6 @@
 import { isBox, seal, unseal, type Box } from './crypto';
-import { cleanSettings, followKey, FORMAT, FORMAT_ENCRYPTED, FORMAT_VERSION, type Example, type Extra, type Follow, type FollowerPage, type Past, type Post, type Profile, type Project, type Spend } from './model';
+import { cleanSettings, followKey, FORMAT, FORMAT_ENCRYPTED, FORMAT_VERSION, type Example, type Extra, type Follow, type FollowerPage, type HourCounts, type Past, type Post, type Profile, type Project, type Spend, type Topic, type Tweet, type XList, type TweetKind } from './model';
+import { aboutOf } from './extras';
 import { estimateSpending, SPEND_KINDS } from './spending';
 
 /** The person's own X app keys (Consumer Key and Consumer Key Secret). */
@@ -38,6 +39,7 @@ function plainObject(project: Project) {
     profiles: project.profiles,
     follows: project.follows,
     posts: project.posts,
+    topics: project.topics,
     spending: project.spending,
   };
 }
@@ -128,6 +130,46 @@ function readExample(v: unknown): { example?: Example } {
   return { example: { at: date(x.at) ?? new Date(0).toISOString(), lang: x.lang === 'es' ? 'es' : 'en' } };
 }
 
+function readCounts(v: unknown): HourCounts | undefined {
+  if (!isRecord(v) || !Array.isArray(v.hours)) return undefined;
+  const at = date(v.at);
+  const start = date(v.start);
+  return at && start ? { at, start, hours: v.hours.slice(0, 24 * 92).map(count) } : undefined;
+}
+
+const KINDS: TweetKind[] = ['post', 'repost', 'reply', 'quote'];
+const texts = (v: unknown, max: number, most = 50): string[] => (Array.isArray(v) ? v : []).filter((x): x is string => typeof x === 'string' && !!x).slice(0, most).map((x) => x.slice(0, max));
+
+function readTweets(v: unknown): Tweet[] {
+  return list(v).slice(0, 1000).flatMap((x): Tweet[] => {
+    const id = str(x.id, 30);
+    const at = date(x.at);
+    const kind = KINDS.find((k) => k === x.kind);
+    const to = str(x.to, 20);
+    return id && at && kind ? [{ id, at, kind, ...(/^[A-Za-z0-9_]+$/.test(to) ? { to } : {}), tags: texts(x.tags, 100), links: texts(x.links, 1000) }] : [];
+  });
+}
+
+/** The name and the id come from the text again, so they always agree. */
+function readTopics(v: unknown, known: { has(id: string): boolean }): Topic[] {
+  const topics = new Map<string, Topic>();
+  for (const x of list(v)) {
+    const text = str(x.text, 200);
+    const about = aboutOf(x.kind, text);
+    if (!about || topics.has(about.id)) continue;
+    const counts = readCounts(x.counts);
+    const uses = list(x.uses).flatMap((u) => {
+      const [id, author, at, kind] = [str(u.id, 30), str(u.author, 30), date(u.at), KINDS.find((k) => k === u.kind)];
+      return id && at && kind && known.has(author) ? [{ id, at, author, kind }] : [];
+    });
+    const usesAt = date(x.usesAt);
+    const peopleAt = date(x.peopleAt);
+    const people = peopleAt ? { people: texts(x.people, 30, 100_000).filter((id) => known.has(id)), peopleAt, page: readPage(x.page) } : {};
+    topics.set(about.id, { ...about, ...(str(x.name, 100) ? { name: str(x.name, 100) } : {}), ...(counts ? { counts } : {}), uses, ...(usesAt ? { usesAt } : {}), ...people });
+  }
+  return [...topics.values()];
+}
+
 function readSpending(v: unknown[]): Spend[] {
   return list(v)
     .flatMap((x): Spend[] => {
@@ -135,8 +177,10 @@ function readSpending(v: unknown[]): Spend[] {
       const kind = SPEND_KINDS.find((k) => k === x.kind);
       const usd = typeof x.usd === 'number' && Number.isFinite(x.usd) && x.usd >= 0 ? x.usd : null;
       if (!at || !kind || usd === null) return [];
-      const about = str(x.about, 30);
-      return [{ at, kind, profiles: count(x.profiles) ?? 0, usd, ...(about ? { about } : {}), ...(x.unsure === true ? { unsure: true as const } : {}), ...(x.guess === true ? { guess: true as const } : {}) }];
+      const about = str(x.about, 250);
+      const posts = count(x.posts);
+      const lists = count(x.lists);
+      return [{ at, kind, profiles: count(x.profiles) ?? 0, ...(posts ? { posts } : {}), ...(lists ? { lists } : {}), usd, ...(about ? { about } : {}), ...(x.unsure === true ? { unsure: true as const } : {}), ...(x.guess === true ? { guess: true as const } : {}) }];
     })
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
@@ -178,6 +222,9 @@ function readProject(raw: Record<string, unknown>): Project {
       ...(Array.isArray(p.seen) && p.seen.length ? { seen: p.seen.slice(0, 40).map((x) => str(x, 60)).filter(Boolean) } : {}),
       page: position,
       ...(date(p.followingAt) ? { followingAt: date(p.followingAt)!, followingPage: readPage(p.followingPage) } : {}),
+      ...(readCounts(p.activity) ? { activity: readCounts(p.activity) } : {}),
+      ...(date(p.tweetsAt) ? { tweets: readTweets(p.tweets), tweetsAt: date(p.tweetsAt)! } : {}),
+      ...(date(p.listsAt) ? { lists: list(p.lists).slice(0, 1000).flatMap((x): XList[] => (/^\d+$/.test(str(x.id, 30)) ? [{ id: str(x.id, 30), name: str(x.name, 100), members: count(x.members) }] : [])), listsAt: date(p.listsAt)!, listsPage: readPage(p.listsPage) } : {}),
     });
   }
   const follows = new Map<string, Follow>();
@@ -199,6 +246,7 @@ function readProject(raw: Record<string, unknown>): Project {
       people: [...new Set(Array.isArray(x.people) ? x.people : [])].filter((p): p is string => typeof p === 'string' && profiles.has(p)),
       repostsAt: date(x.repostsAt) ?? new Date(0).toISOString(),
       page: readPage(x.page),
+      ...(date(x.timesAt) && isRecord(x.times) ? { times: Object.fromEntries(Object.entries(x.times).filter(([p, at]) => /^\d+$/.test(p) && date(at))) as Record<string, string>, timesAt: date(x.timesAt)!, timesPage: readPage(x.timesPage) } : {}),
     });
   }
   const head = str(raw.head, 30);
@@ -211,6 +259,7 @@ function readProject(raw: Record<string, unknown>): Project {
     profiles: [...profiles.values()],
     follows: [...follows.values()],
     posts: [...posts.values()],
+    topics: readTopics(raw.topics, profiles),
   };
   // Files from before the history: as much of it as their dates show.
   return { ...project, spending: Array.isArray(raw.spending) ? readSpending(raw.spending) : estimateSpending(project) };

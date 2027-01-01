@@ -17,6 +17,8 @@ export interface PostHost {
   /** Back to the map of profiles. */
   onBack(): void;
   onMore(post: Post): void;
+  /** Offer what else can be asked about it. */
+  onAskMore(post: Post): void;
   onName(id: string, name: string): void;
   onPatterns(id: string): void;
   onDelete(id: string): void;
@@ -60,6 +62,7 @@ export function postPanel(node: GraphNode, graph: GraphIndex, host: PostHost): H
       { class: 'details-actions' },
       h('a', { class: 'btn small', href: postUrl(post), target: '_blank', rel: 'noopener noreferrer', title: t('Opens x.com in a new tab. It doesn’t use the API.', 'Abre x.com en una pestaña nueva. No usa la API.') }, icon('external', 16), t('View post', 'Ver tuit')),
       people.length ? h('button', { class: 'btn small', type: 'button', onclick: () => host.onPatterns(post.id) }, t('See them in Patterns', 'Verlos en Patrones')) : null,
+      h('button', { class: 'btn small ask-more', type: 'button', onclick: () => host.onAskMore(post) }, icon('plus', 16), t('Ask for more…', 'Consultar más…')),
     ),
     h('dl', { class: 'asked-dates' }, h('div', {}, h('dt', {}, t('Reposts requested', 'Reposts consultados')), h('dd', {}, formatDateTime(post.repostsAt), h('span', { class: 'muted' }, ` · ${formatRelative(new Date(post.repostsAt))}`)))),
     h(

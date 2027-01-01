@@ -1,6 +1,11 @@
 import type { Settings } from './model';
 
-export type Endpoint = 'connect' | 'user' | 'followers' | 'following' | 'reposts';
+export type Endpoint = 'connect' | 'user' | 'followers' | 'following' | 'reposts' | 'count' | 'tweets' | 'mentions' | 'search' | 'times' | 'lists' | 'members' | 'affiliates' | 'found';
+
+/** What a request brings, or could: each thing has its price. A number alone: profiles. */
+export type Bill = number | { profiles?: number; posts?: number; lists?: number; /** Counts, paid by request. */ counts?: number };
+export const profilesIn = (bill: Bill): number => (typeof bill === 'number' ? bill : (bill.profiles ?? 0));
+export const costOf = (bill: Bill, s: Settings): number => profilesIn(bill) * s.pricePerProfile + (typeof bill === 'number' ? 0 : ((bill.posts ?? 0) + (bill.lists ?? 0) + (bill.counts ?? 0)) * s.pricePerPost);
 
 /** What X says about its limits, after each answer. Times in ms since 1970. */
 export interface LimitInfo {
@@ -26,35 +31,35 @@ export class Gate {
   spentUsd = 0;
   busy = false;
   private pauseUntil = 0;
-  private readonly limitUntil: Record<Endpoint, number> = { connect: 0, user: 0, followers: 0, following: 0, reposts: 0 };
+  private readonly limitUntil: Record<Endpoint, number> = { connect: 0, user: 0, followers: 0, following: 0, reposts: 0, count: 0, tweets: 0, mentions: 0, search: 0, times: 0, lists: 0, members: 0, affiliates: 0, found: 0 };
 
   constructor(private readonly now: () => number = Date.now) {}
 
-  check(endpoint: Endpoint, profiles: number, settings: Settings): Refusal | null {
+  check(endpoint: Endpoint, bill: Bill, settings: Settings): Refusal | null {
     const now = this.now();
     if (this.busy) return { why: 'busy' };
     if (this.limitUntil[endpoint] > now) return { why: 'limit', until: this.limitUntil[endpoint] };
     if (this.pauseUntil > now) return { why: 'pause', until: this.pauseUntil };
-    const wouldSpend = this.spentUsd + profiles * settings.pricePerProfile;
+    const wouldSpend = this.spentUsd + costOf(bill, settings);
     if (wouldSpend > settings.capUsd + 1e-9) return { why: 'cap', wouldSpend };
     return null;
   }
 
   /** Call right before sending. Throws if the request isn't allowed. */
-  begin(endpoint: Endpoint, profiles: number, settings: Settings): void {
-    const refusal = this.check(endpoint, profiles, settings);
+  begin(endpoint: Endpoint, bill: Bill, settings: Settings): void {
+    const refusal = this.check(endpoint, bill, settings);
     if (refusal) throw new Error(refusal.why);
     this.busy = true;
     this.requests++;
   }
 
-  /** Call once when it ends, however it ends. `profiles`: how many X returned (or may have charged). */
-  finish(endpoint: Endpoint, profiles: number, settings: Settings, limit?: LimitInfo & { tooMany?: boolean }): void {
+  /** Call once when it ends, however it ends. `bill`: what X returned (or may have charged). */
+  finish(endpoint: Endpoint, bill: Bill, settings: Settings, limit?: LimitInfo & { tooMany?: boolean }): void {
     const now = this.now();
     this.busy = false;
     this.pauseUntil = now + PAUSE_MS;
-    this.profiles += profiles;
-    this.spentUsd += profiles * settings.pricePerProfile;
+    this.profiles += profilesIn(bill);
+    this.spentUsd += costOf(bill, settings);
     if (limit?.tooMany) this.limitUntil[endpoint] = limit.resetAt && limit.resetAt > now ? limit.resetAt : now + UNKNOWN_WAIT_MS;
     else if (limit?.remaining === 0 && limit.resetAt) this.limitUntil[endpoint] = limit.resetAt;
   }

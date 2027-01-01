@@ -20,7 +20,7 @@ it('saves every request with its date, kind and cost', async () => {
 it('adds up the same by kind and by day as in total', () => {
   const { spending } = exampleProject('en', now);
   const total = sumOf(spending);
-  expect(total.requests).toBe(8);
+  expect(total.requests).toBe(37);
   for (const parts of [byKind(spending), byDay(spending)]) {
     expect(parts.reduce((n, x) => n + x.sum.usd, 0)).toBeCloseTo(total.usd);
     expect(parts.reduce((n, x) => n + x.sum.requests, 0)).toBe(total.requests);
@@ -35,8 +35,11 @@ it('works out the past of a file from before the history, never more than was pa
   delete raw.spending;
   const guessed = open(JSON.stringify(raw)).spending;
   expect(guessed.every((x) => x.guess)).toBe(true);
-  expect(guessed.map((x) => [x.at, x.kind, x.about])).toEqual(project.spending.map((x) => [x.at, x.kind, x.about]));
-  guessed.forEach((x, i) => expect(x.profiles).toBeLessThanOrEqual(project.spending[i].profiles));
+  // Those files had only these kinds.
+  const old = project.spending.filter((x) => ['user', 'followers', 'following', 'reposts'].includes(x.kind));
+  const known = guessed.filter((x) => x.kind !== 'other');
+  expect(known.map((x) => [x.at, x.kind, x.about])).toEqual(old.map((x) => [x.at, x.kind, x.about]));
+  known.forEach((x, i) => expect(x.profiles).toBeLessThanOrEqual(old[i].profiles));
   // A new file that spent nothing stays at nothing.
   raw.spending = [];
   expect(open(JSON.stringify(raw)).spending).toEqual([]);

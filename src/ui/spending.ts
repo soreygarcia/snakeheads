@@ -3,6 +3,7 @@ import { byDay, byKind, sumOf, type Day, type Sum } from '../data/spending';
 import { getLang, t } from '../i18n';
 import { showDialog } from './dialogs';
 import { h, type Child } from './dom';
+import { namesIn, topicTitle } from './extras';
 import { formatDate, formatNumber, formatTime, formatUsd } from './format';
 
 const kindName = (kind: SpendKind): string =>
@@ -11,11 +12,26 @@ const kindName = (kind: SpendKind): string =>
     following: t('Following', 'Seguidos'),
     reposts: t('Reposts', 'Reposts'),
     user: t('Single profiles', 'Perfiles sueltos'),
+    rhythm: t('Tweets per hour', 'Tuits por hora'),
+    tweets: t('Latest tweets', 'Últimos tuits'),
+    mentions: t('Mentions', 'Menciones'),
+    lists: t('Lists', 'Listas'),
+    affiliates: t('Affiliates', 'Afiliadas'),
+    times: t('Hour of reposts', 'Hora de reposts'),
+    replies: t('Answers', 'Respuestas'),
+    count: t('Use of a topic', 'Uso de un tema'),
+    people: t('Who tweeted a topic', 'Quiénes lo tuitearon'),
+    members: t('Members of a list', 'Miembros de listas'),
+    found: t('Found by a word', 'Búsquedas'),
     other: t('Kind unknown', 'Sin tipo conocido'),
   })[kind];
 
-const counts = ({ requests, profiles }: Sum): string =>
-  `${requests === 1 ? t('1 request', '1 consulta') : t(`${formatNumber(requests)} requests`, `${formatNumber(requests)} consultas`)} · ${profiles === 1 ? t('1 profile', '1 perfil') : t(`${formatNumber(profiles)} profiles`, `${formatNumber(profiles)} perfiles`)}`;
+/** What came: profiles, tweets or lists. */
+const broughtText = (x: { profiles: number; posts?: number; lists?: number }): string => {
+  const part = (n: number | undefined, one: string, many: string) => (n ? [`${formatNumber(n)} ${n === 1 ? one : many}`] : []);
+  return [...part(x.profiles, t('profile', 'perfil'), t('profiles', 'perfiles')), ...part(x.posts, t('tweet', 'tuit'), t('tweets', 'tuits')), ...part(x.lists, t('list', 'lista'), t('lists', 'listas'))].join(' · ');
+};
+const counts = (x: Sum, short = false): string => [x.requests === 1 ? t('1 request', '1 consulta') : t(`${formatNumber(x.requests)} requests`, `${formatNumber(x.requests)} consultas`), short ? '' : broughtText(x)].filter(Boolean).join(' · ');
 
 /** What the project has cost over time: in total, by kind of request and by date. */
 export function spendingDialog(project: Project): void {
@@ -27,14 +43,16 @@ export function spendingDialog(project: Project): void {
     h('span', { class: 'spend-name' }, name),
     h('span', { class: 'spend-track', 'aria-hidden': 'true' }, h('span', { class: 'spend-bar', style: `width:${most ? (100 * sum.usd) / most : 0}%` })),
     h('b', {}, `~${formatUsd(sum.usd)}`),
-    h('span', { class: 'spend-counts' }, counts(sum)),
+    h('span', { class: 'spend-counts', title: broughtText(sum) }, counts(sum, !!(sum.posts || sum.lists) && !!sum.profiles)),
   ];
   const about = (x: Spend): string => {
     if (!x.about) return '';
-    if (x.kind === 'reposts') {
+    if (x.kind === 'reposts' || x.kind === 'times') {
       const post = project.posts.find((p) => p.id === x.about);
       return post ? post.name || (post.author && `@${post.author}`) : '';
     }
+    const topic = project.topics.find((y) => y.id === x.about);
+    if (topic) return topicTitle(topic, namesIn(project));
     const p = project.profiles.find((p) => p.id === x.about);
     return p ? `@${p.username}` : '';
   };
@@ -44,7 +62,7 @@ export function spendingDialog(project: Project): void {
       {},
       h('span', { class: 'spend-time' }, formatTime(Date.parse(x.at))),
       h('span', { class: 'spend-what' }, [kindName(x.kind), about(x)].filter(Boolean).join(' · '), x.unsure ? h('em', {}, t(' No answer came: X may have charged it', ' No llegó respuesta: X pudo cobrarla')) : null),
-      h('span', { class: 'spend-profiles' }, x.profiles === 1 ? t('1 profile', '1 perfil') : t(`${x.profiles} profiles`, `${x.profiles} perfiles`)),
+      h('span', { class: 'spend-profiles' }, broughtText(x)),
       h('b', {}, `~${formatUsd(x.usd)}`),
     );
   const months = new Map<string, Day[]>();

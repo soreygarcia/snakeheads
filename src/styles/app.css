@@ -4143,3 +4143,233 @@ body.has-map .toasts {
     gap: 2px 10px;
   }
 }
+
+/* What else to ask: a list of checks, each with its price. */
+.extras {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.extras > li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.extras label {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+.extras label:has(input:disabled) {
+  cursor: default;
+  opacity: 0.55;
+}
+.extras input[type='checkbox'] {
+  flex: none;
+  margin-top: 4px;
+  accent-color: var(--accent);
+}
+.extras label b {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.extra-name {
+  flex: 1;
+  min-width: 0;
+}
+.extra-name small,
+.steps small {
+  display: block;
+  color: var(--text-3);
+  font-size: 13px;
+}
+.extra-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  margin-left: 26px;
+}
+.extra-more p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.extra-more select {
+  width: auto;
+  padding: 4px 8px;
+}
+.extra-words {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 2px 26px;
+}
+.more-extras {
+  margin: 4px 0 10px;
+}
+.more-extras summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+/* Going through them. */
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.steps li[data-state='going'] .step-mark svg {
+  animation: step-turn 1s linear infinite;
+}
+.steps li[data-state='failed'] .step-mark {
+  color: var(--accent-text);
+}
+.steps li[data-state='done'] .step-mark {
+  color: var(--accent);
+}
+@keyframes step-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .steps li[data-state='going'] .step-mark svg {
+    animation: none;
+  }
+}
+
+/* What they post: rows of hours. */
+.heat ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.heat-row {
+  display: grid;
+  grid-template-columns: var(--label) auto 44px;
+  gap: 8px;
+  align-items: center;
+  height: 24px;
+}
+.heat-row .link-btn {
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.heat-row b {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.heat-back {
+  fill: var(--surface-2);
+}
+.heat-cell {
+  fill: var(--accent);
+}
+.heat-none {
+  fill: var(--border);
+}
+.heat-axis {
+  position: relative;
+  height: 20px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.heat-axis span {
+  position: absolute;
+  white-space: nowrap;
+}
+.places.with-more > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px 136px;
+  gap: 10px;
+  align-items: center;
+}
+.topics {
+  display: grid;
+  gap: 14px;
+}
+.topic {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.topic h3 {
+  margin: 0;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.topic > p {
+  margin: 4px 0;
+}
+.topic-actions,
+.bursts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.timeline {
+  display: block;
+  max-width: 100%;
+  margin-top: 10px;
+}
+.timeline text {
+  fill: var(--text-3);
+  font-size: 11px;
+}
+.time-bar {
+  fill: var(--accent);
+  opacity: 0.35;
+}
+.time-base {
+  stroke: var(--border-strong);
+}
+.time-dot {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 1;
+  cursor: pointer;
+}
+.time-dot.chosen {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+.posting-row {
+  margin: 6px 0 10px;
+}
+.posting-row p {
+  margin: 0 0 4px;
+}
+.posting-row .chips {
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+@media (max-width: 640px) {
+  .places.with-more > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0;
+  }
+  .places.with-more > li > .place {
+    grid-column: 1 / -1;
+  }
+}

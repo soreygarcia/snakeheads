@@ -1,16 +1,33 @@
 import type { LimitInfo } from './data/gate';
-import type { XUser } from './data/model';
+import type { Tweet, Use, WordKind, XList, XUser } from './data/model';
 import { t } from './i18n';
+
+interface Words {
+  kind: WordKind;
+  text: string;
+}
+/** Only tweets newer than one that is already here, or only older ones: nothing is paid for again. */
+export interface Span {
+  since?: string;
+  until?: string;
+}
 
 export type Question =
   | { op: 'connect'; key: string; secret: string }
   | { op: 'user'; username: string; bearer: string }
   | { op: 'user'; id: string; bearer: string }
   | { op: 'reposts'; id: string; max: number; token: string | null; bearer: string }
-  | { op: 'followers' | 'following'; id: string; max: number; token: string | null; bearer: string };
+  | { op: 'followers' | 'following'; id: string; max: number; token: string | null; bearer: string }
+  | ({ op: 'tweets' | 'mentions'; id: string; max: number; bearer: string } & Span)
+  | { op: 'times' | 'lists' | 'affiliates' | 'members'; id: string; max: number; token: string | null; bearer: string }
+  | { op: 'found'; words: string; max: number; token: string | null; bearer: string }
+  | { op: 'count'; username: string; bearer: string }
+  | { op: 'count'; topic: Words; bearer: string }
+  | ({ op: 'search'; topic: Words; max: number; bearer: string } & Span)
+  | ({ op: 'search'; conversation: string; max: number; bearer: string } & Span);
 
 export type Answer =
-  | { ok: true; users?: XUser[]; next?: string | null; bearer?: string; limit?: LimitInfo }
+  | { ok: true; users?: XUser[]; tweets?: (Tweet & Partial<Pick<Use, 'author'>>)[]; lists?: XList[]; buckets?: { start: string; count: number }[]; next?: string | null; bearer?: string; limit?: LimitInfo }
   | { ok: false; code: string; limit?: LimitInfo; /** It never left this computer. */ notSent?: boolean };
 
 /** One question to X, through the small server on this computer. It never tries again by itself. */

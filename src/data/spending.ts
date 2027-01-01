@@ -1,13 +1,13 @@
 import type { Project, Spend, SpendKind } from './model';
 
-export const SPEND_KINDS: SpendKind[] = ['followers', 'following', 'reposts', 'user', 'other'];
+export const SPEND_KINDS: SpendKind[] = ['followers', 'following', 'reposts', 'user', 'rhythm', 'tweets', 'mentions', 'lists', 'affiliates', 'times', 'replies', 'count', 'people', 'members', 'found', 'other'];
 
 /**
  * For files from before the history was kept: what their dates show was asked for.
  * Everything that came in one answer has the same date. Data replaced within a day
  * left no trace, so the real spending can be more.
  */
-export function estimateSpending(project: Omit<Project, 'spending'>): Spend[] {
+export function estimateSpending(project: Pick<Project, 'profiles' | 'posts' | 'follows' | 'settings'>): Spend[] {
   const answers = new Map<string, Set<string>>();
   const came = (at: string | null, id: string) => {
     if (!at || !Date.parse(at)) return;
@@ -52,12 +52,16 @@ export function estimateSpending(project: Omit<Project, 'spending'>): Spend[] {
 export interface Sum {
   requests: number;
   profiles: number;
+  posts: number;
+  lists: number;
   usd: number;
 }
 
 export const sumOf = (list: Spend[]): Sum => ({
   requests: list.length,
   profiles: list.reduce((n, x) => n + x.profiles, 0),
+  posts: list.reduce((n, x) => n + (x.posts ?? 0), 0),
+  lists: list.reduce((n, x) => n + (x.lists ?? 0), 0),
   usd: list.reduce((n, x) => n + x.usd, 0),
 });
 

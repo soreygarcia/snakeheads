@@ -1,5 +1,6 @@
 import type { Answer, Question } from '../api';
-import type { Example, XUser } from '../data/model';
+import { foldText } from '../data/project';
+import type { Example, Tweet, XUser } from '../data/model';
 
 /**
  * An absurd world to try the app with: weather characters that talk about the
@@ -190,9 +191,145 @@ export const NEW_PROFILE = CAST.fans.username;
 /** X's usernames have 15 characters at most; those here are longer on purpose. */
 export const EXAMPLE_NAME = 20;
 
+const HOUR = 3_600_000;
+/** Always the same number from 0 to 1 for the same two. */
+const chance = (a: number, b: number) => {
+  const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+const isFlake = (id: string) => Number(id) > 200 && Number(id) <= 200 + FLAKES;
+/** Ids grow with time, as in X. */
+const tweetId = (ms: number, n: number) => `${Math.floor(ms / 1000)}${String(n % 10_000).padStart(4, '0')}`;
+export const exampleTag = (lang: Example['lang']) => (lang === 'es' ? 'UnSoplitoMás' : 'OneMoreBreeze');
+
+/** How many tweets someone posts in an hour. Snowflakes all wake up at once; the rest have a day of their own. */
+function tweetsAt(id: string, c: Character, hour: number): number {
+  const h = ((hour % 24) + 24) % 24;
+  if (isFlake(id)) return [3, 4, 9, 15, 16, 21].includes(h) ? Math.round((c.perDay / 6) * (0.85 + 0.3 * chance(Number(id), hour))) : 0;
+  const middle = 11 + (Number(id) * 5) % 12;
+  const far = Math.min(Math.abs(h - middle), 24 - Math.abs(h - middle));
+  return Math.floor((c.perDay / 24) * Math.max(0, 2.6 - far / 3.2) + chance(Number(id), hour) * 0.95);
+}
+
+/** The last seven days, hour by hour. */
+function week(when: number, of: (hour: number) => number) {
+  const last = Math.floor(when / HOUR);
+  return range(last - 167, last).map((hour) => ({ start: new Date(hour * HOUR).toISOString(), count: of(hour) }));
+}
+
+const SHARED_LINK = 'https://melted-iceberg.example/buy';
+/** The tweets of someone, newest first. */
+function tweetsOf(id: string, c: Character, example: Example, when: number): (Tweet & { author: string })[] {
+  const names = (['penguin', 'cloud', 'fans', 'sun', 'seal', 'institute', 'cow', 'whale'] as const).map((x) => CAST[x].username).filter((x) => x !== c.username);
+  const tags = example.lang === 'es' ? ['UnSoplitoMás', 'HieloConHielo', 'PingüinosAlPoder'] : ['OneMoreBreeze', 'IceOnIce', 'PenguinPower'];
+  const out: (Tweet & { author: string })[] = [];
+  for (let hour = Math.floor(when / HOUR); out.length < 220 && hour > when / HOUR - 24 * 40; hour--) {
+    const n = tweetsAt(id, c, hour);
+    for (let k = n - 1; k >= 0; k--) {
+      const luck = chance(Number(id) + k * 7, hour);
+      const at = hour * HOUR + Math.floor(((k + 0.2 + luck * 0.6) / n) * HOUR);
+      if (at > when) continue;
+      const flaky = isFlake(id);
+      const kind = flaky ? (luck < 0.85 ? 'repost' : 'post') : luck < 0.3 ? 'repost' : luck < 0.55 ? 'reply' : luck < 0.65 ? 'quote' : 'post';
+      const to = flaky ? names[luck < 0.6 ? 0 : 2] : names[Math.floor(chance(hour, Number(id) + k) * names.length)];
+      out.push({ id: tweetId(at, Number(id)), at: new Date(at).toISOString(), author: id, kind, ...(kind === 'post' ? {} : { to }), tags: flaky || luck > 0.5 ? [tags[flaky ? 0 : Math.floor(luck * 29) % 3]] : [], links: flaky && luck > 0.3 ? [SHARED_LINK] : c.link && luck > 0.8 ? [c.link] : [] });
+    }
+  }
+  return out;
+}
+
+/** One afternoon, everybody talked about it. */
+const peakOf = (example: Example) => Math.floor(Date.parse(example.at) / DAY - 2) * DAY + 20 * HOUR;
+interface Said {
+  author: string;
+  at: number;
+}
+/** The snowflakes, seconds apart, and the rest whenever they could. */
+const crowd = (start: number, others: string[], flakes: number): Said[] => [...range(1, flakes).map((n) => ({ author: flake(n), at: start + n * 2900 })), ...others.map((author, i) => ({ author, at: start + Math.round(((chance(i, 3) - 0.25) * 20 + i) * 0.5 * HOUR) }))];
+
+const LISTS: { name: Two; people: string[] }[] = [
+  { name: ['Penguins Who Talk Too Much', 'Pingüinos que hablan mucho'], people: [...some('penguin', 'seal', 'cloud', 'whale')] },
+  { name: ['Things That Melt', 'Cosas que se derriten'], people: [...some('icecream', 'iceberg', 'penguin', 'bear'), ...range(1, 14).map(flake)] },
+  { name: ['Climate influencers (unofficial)', 'Influencers del clima (no oficial)'], people: some('penguin', 'cloud', 'sun', 'cow', 'dino', 'institute', 'cat', 'whale', 'moon', 'seal') },
+  { name: ['Wet but happy', 'Mojados pero felices'], people: [...some('cloud', 'frog', 'duck', 'puddle', 'seal', 'rainbow'), ...range(1, 8).map(drop)] },
+  { name: ['Do not invite to the sauna', 'No invitar al sauna'], people: some('iceberg', 'icecream', 'penguin', 'cat', 'thermometer') },
+];
+const listId = (i: number) => String(701 + i);
+
+/** What can be asked besides people: null when the question is another one. */
+function tellMore(q: Question, example: Example, when: number): Answer | null {
+  const say = ([en, es]: Two) => (example.lang === 'es' ? es : en);
+  const users = (ids: string[]) => [...new Set(ids)].flatMap((id) => userOf(id, example, when) ?? []);
+  const unknown: Answer = { ok: false, code: 'example-only' };
+  const page = <T,>(all: T[], max: number, token: string | null) => {
+    const from = Number(/^p(\d{1,6})$/.exec(token ?? '')?.[1] ?? 0);
+    return { some: all.slice(from, from + max), next: from + max < all.length ? `p${from + max}` : null };
+  };
+  const among = <T extends { id: string }>(all: T[], x: { max: number; since?: string; until?: string }) => all.filter((y) => (!x.since || BigInt(y.id) > BigInt(x.since)) && (!x.until || BigInt(y.id) < BigInt(x.until))).slice(0, x.max);
+  const said = (all: Said[], kind: Tweet['kind'], x: { max: number; since?: string; until?: string }): Answer => {
+    const tweets = among(all.filter((y) => y.at <= when).sort((a, b) => b.at - a.at).map((y) => ({ id: tweetId(y.at, Number(y.author)), at: new Date(y.at).toISOString(), author: y.author, kind, tags: [], links: [] })), x);
+    return { ok: true, tweets, users: users(tweets.map((y) => y.author)) };
+  };
+  const ownTag = (topic: { kind: string; text: string }) => topic.kind === 'tag' && topic.text.toLowerCase() === exampleTag(example.lang).toLowerCase();
+  const peak = peakOf(example);
+  switch (q.op) {
+    case 'count': {
+      if ('topic' in q) {
+        const much = ownTag(q.topic) ? 1 : 0.15;
+        return { ok: true, buckets: week(when, (hour) => Math.round(much * (6 + 14 * chance(hour, 5) + 240 * Math.exp(-(((hour - peak / HOUR - 0.5) / 2.2) ** 2))))) };
+      }
+      const id = ORDER.map(cast).concat(range(1, FLAKES).map(flake), range(1, SOCKS).map(sock)).find((x) => characterOf(x)!.username === q.username) ?? (/^gota_de_lluvia_(\d{4})$/.exec(q.username) ? drop(Number(q.username.slice(-4))) : null);
+      const c = id && characterOf(id);
+      if (!id || !c) return unknown;
+      return c.private ? { ok: false, code: 'private' } : { ok: true, buckets: week(when, (hour) => tweetsAt(id, c, hour)) };
+    }
+    case 'tweets': {
+      const c = characterOf(q.id);
+      if (!c) return unknown;
+      return c.private ? { ok: false, code: 'private' } : { ok: true, tweets: among(tweetsOf(q.id, c, example, when), q) };
+    }
+    case 'mentions':
+      if (!characterOf(q.id)) return unknown;
+      return said(crowd(peak - 30 * HOUR, [...some('cloud', 'seal', 'cow', 'dino', 'turtle', 'whale', 'cat', 'frog'), ...range(80, 92).map(drop)], 5).filter((x) => x.author !== q.id), 'post', q);
+    case 'search':
+      if ('conversation' in q) return POSTS[q.conversation] ? said(crowd(peak - 8 * HOUR, [...some('turtle', 'cat', 'cow', 'dino', 'puffer', 'lettuce', 'snail'), ...range(1, 6).map(drop)], 0), 'reply', q) : unknown;
+      return said(ownTag(q.topic) ? crowd(peak, [...some('penguin', 'cloud', 'seal', 'puddle', 'frog', 'duck', 'cat', 'turtle', 'rainbow'), ...range(1, 12).map(drop)], 14) : crowd(peak, range(100, 106).map(drop), 0), 'post', q);
+    case 'times': {
+      const post = POSTS[q.id];
+      if (!post) return unknown;
+      const first = Date.parse(example.at) - 50 * HOUR;
+      const all = post.people.map((author, i) => ({ author, at: isFlake(author) ? first + 2 * HOUR + i * 1800 : first + Math.round(chance(i, 9) ** 2 * 20 * HOUR) }));
+      const { some: part, next } = page(all, q.max, q.token);
+      return { ok: true, tweets: part.map((x) => ({ id: tweetId(x.at, Number(x.author)), at: new Date(x.at).toISOString(), author: x.author, kind: 'repost', tags: [], links: [] })), next };
+    }
+    case 'lists': {
+      if (!characterOf(q.id)) return unknown;
+      const { some: part, next } = page(LISTS.flatMap((x, i) => (x.people.includes(q.id) ? [{ id: listId(i), name: say(x.name), members: x.people.length }] : [])), q.max, q.token);
+      return { ok: true, lists: part, next };
+    }
+    case 'members':
+    case 'affiliates': {
+      const all = q.op === 'members' ? LISTS.find((_, i) => listId(i) === q.id)?.people : q.id === cast('institute') ? some('cloud', 'rainbow', 'thunder', 'moon') : q.id === cast('fans') ? some('penguin', 'seal') : characterOf(q.id) ? [] : undefined;
+      if (!all) return unknown;
+      const { some: part, next } = page(all, q.max, q.token);
+      return { ok: true, users: users(part), next };
+    }
+    case 'found': {
+      const word = foldText(q.words);
+      const { some: part, next } = page(ORDER.filter((x) => foldText([CAST[x].username, ...CAST[x].name, ...CAST[x].bio].join(' ')).includes(word)).map(cast), q.max, q.token);
+      return { ok: true, users: users(part), next };
+    }
+    default:
+      return null;
+  }
+}
+
 /** Answers like X would, from this page alone. */
 export function exampleAnswer(q: Question, example: Example, when = Date.now()): Answer {
   if (q.op === 'connect') return { ok: true };
+  const more = tellMore(q, example, when);
+  if (more) return more;
+  if (q.op !== 'user' && q.op !== 'reposts' && q.op !== 'followers' && q.op !== 'following') return { ok: false, code: 'example-only' };
   const people = (ids: string[], next: string | null): Answer => ({ ok: true, users: ids.flatMap((id) => userOf(id, example, when) ?? []), next });
   if (q.op === 'user') {
     const wanted = 'username' in q ? q.username.toLowerCase() : '';
@@ -204,12 +341,12 @@ export function exampleAnswer(q: Question, example: Example, when = Date.now()):
   const from = Number(/^p(\d{1,6})$/.exec(q.token ?? '')?.[1] ?? 0);
   const places = range(from, from + q.max - 1);
   const ids: string[] = [];
-  let more = false;
+  let goesOn = false;
   if (q.op === 'reposts') {
     const post = POSTS[q.id];
     if (!post) return { ok: false, code: 'example-only' };
     ids.push(...post.people.slice(from, from + q.max));
-    more = from + q.max < post.people.length;
+    goesOn = from + q.max < post.people.length;
   } else {
     const c = characterOf(q.id);
     if (!c) return { ok: false, code: 'example-only' };
@@ -219,7 +356,7 @@ export function exampleAnswer(q: Question, example: Example, when = Date.now()):
       const id = memberOf(q.id, q.op, at, total);
       if (id) ids.push(id);
     }
-    more = from + q.max < total;
+    goesOn = from + q.max < total;
   }
-  return people(ids, more ? `p${from + q.max}` : null);
+  return people(ids, goesOn ? `p${from + q.max}` : null);
 }

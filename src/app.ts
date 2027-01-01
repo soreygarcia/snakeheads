@@ -1,8 +1,8 @@
 import { askX, postProblemText, problemText, type Answer, type Question } from './api';
 import { decryptCredentials, decryptFile, FileError, fileName, parse, serialize, type Credentials } from './data/file';
 import type { Box } from './data/crypto';
-import { Gate, type Endpoint, type Refusal } from './data/gate';
-import { askedAt, cleanSettings, pageOf, type Post, type Profile, type Project, type Settings, type Side, type Spend } from './data/model';
+import { costOf, Gate, profilesIn, type Bill, type Endpoint, type Refusal } from './data/gate';
+import { askedAt, cleanSettings, pageOf, type Post, type Profile, type Project, type Settings, type Side, type Spend, type SpendKind, type Topic, type WordKind, type XList } from './data/model';
 import { broughtOf, emptyProject, findByUsername, mergeSide, restart, mergeLookup, noteFollows, removeNoted, mergeReposts, parseUsername, projectFrom, removeProfile, replaceCategories } from './data/project';
 import { DEFAULT_VISIBILITY, selectVisible } from './graph/depth';
 import { GraphIndex, nodeName, postNodeId } from './graph/graph';
@@ -11,7 +11,7 @@ import { overviewLayout } from './graph/overview';
 import { GraphRenderer, leanText } from './graph/renderer';
 import { getLang, setLang, t } from './i18n';
 import { detailsFor, swatch } from './ui/details';
-import { aboutDialog, exampleDialog, addProfileDialog, noteDialog, confirmDialog, keysDialog, keysGuide, limitsDialog, newProjectDialog, notice, passwordDialog, peopleNotice, projectDialog, saveDialog, type SaveChoice } from './ui/dialogs';
+import { aboutDialog, exampleDialog, addProfileDialog, noteDialog, findDialog, confirmDialog, keysDialog, keysGuide, limitsDialog, newProjectDialog, notice, passwordDialog, peopleNotice, projectDialog, saveDialog, type SaveChoice } from './ui/dialogs';
 import { drawPictures, exampleProject } from './example/project';
 import { EXAMPLE_NAME, exampleAnswer, NEW_PROFILE, POSTS, postLink } from './example/world';
 import { h, isTyping, setPortal } from './ui/dom';
@@ -29,6 +29,8 @@ import { postPanel, postsDialog } from './ui/posts';
 import { SearchPalette } from './ui/search';
 import { createThemeToggle, savedTheme } from './ui/theme';
 import { spendingDialog } from './ui/spending';
+import { extraChecks, extrasDialog, namesIn, SCREEN, extraName, stepsDialog, topicTitle, type ExtrasFor, type Choice, type Step } from './ui/extras';
+import { aboutId, billOf, edgesOf, howManyOf, mergeGroup, mergeLists, mergeRhythm, mergeTimes, mergeTopicCount, mergeTopicPeople, mergeTweets, type About } from './data/extras';
 import { toast } from './ui/toast';
 
 const UNDO_LIMIT = 50;
@@ -260,6 +262,15 @@ export class App {
       onSelect: (id) => this.focus(id),
       onStar: (id) => this.star(id),
       onSeen: (id) => this.commit((project) => markSeen(project, id, true)),
+      onMention: (name) => this.goOrAdd(name),
+      onWords: (words) => this.askMore({ words, only: ['count', 'people'] }),
+      onList: (list) => void this.askGroup('members', aboutId('list', list.id, list.name)),
+      onTopic: (topic) => this.moreOfTopic(topic),
+      onDropTopic: (id) => {
+        this.commit((project) => void (project.topics = project.topics.filter((x) => x.id !== id)));
+        toast(t('Topic removed. Its people stay in the project.', 'Tema quitado. Sus personas siguen en el proyecto.'), { label: t('Undo', 'Deshacer'), onClick: () => this.undo() });
+      },
+      onPost: (id) => this.askMore({ post: this.project?.posts.find((x) => x.id === id) }),
       onAssign: (ids, category, on) => {
         if (category === 'new') return this.editProject(ids);
         this.commit((project) => {
@@ -494,7 +505,7 @@ export class App {
     this.starredButton.replaceChildren(icon('star', 15), h('span', {}, t('Highlighted', 'Destacados')), h('b', {}, starred));
     this.starredButton.title = starredName;
     this.starredButton.setAttribute('aria-label', starredName);
-    this.patterns.update({ profiles: project.profiles, categories: project.categories, posts: project.posts.map((x) => ({ id: x.id, name: nodeName(whole.get(postNodeId(x.id))), post: x })), follows: project.follows, groups: startingPoints(project), advice, suggested: this.suggested, graph: whole, head: project.head, focus, photos: this.photos, links: (id) => whole.degree(id) });
+    this.patterns.update({ profiles: project.profiles, categories: project.categories, posts: project.posts.map((x) => ({ id: x.id, name: nodeName(whole.get(postNodeId(x.id))), post: x })), topics: project.topics.map((topic) => ({ topic, name: topicTitle(topic, namesIn(project)) })), follows: project.follows, groups: startingPoints(project), advice, suggested: this.suggested, graph: whole, head: project.head, focus, photos: this.photos, links: (id) => whole.degree(id) });
     this.drawDetails();
   }
 
@@ -527,10 +538,13 @@ export class App {
         },
         longest: this.longestName,
         find: (username) => findByUsername(this.project!, username),
-        onMention: (username) => {
-          const had = this.project && findByUsername(this.project, username);
-          if (had) this.focus(had.id);
-          else this.addProfile(`@${username}`);
+        onMention: (username) => this.goOrAdd(username),
+        onAskMore: (id) => this.askMore({ profile: this.project?.profiles.find((x) => x.id === id) }),
+        onChart: (id, chart) => {
+          this.patternsState.filters = noFilters();
+          this.patternsState.chosen = new Set([id]);
+          this.patternsState.chart = chart;
+          this.showPatterns();
         },
         onPeople: (id, side) => void this.getPeople(id, side),
         onRefresh: (id) => void this.refreshProfile(id),
@@ -596,6 +610,7 @@ export class App {
           if (to) this.focus(to);
         },
         onMore: (x) => void this.getReposts(x),
+        onAskMore: (x) => this.askMore({ post: x }),
         onName: (postId, name) => {
           if (this.project?.posts.find((x) => x.id === postId)?.name === name) return;
           this.commit((q) => {
@@ -853,7 +868,7 @@ export class App {
   // ------------------------------------------------------------------ Asking X
 
   /** One request, sent only from here and only after a click. */
-  private async request(endpoint: Endpoint, question: Question, most: number, settings = this.project?.settings ?? cleanSettings(undefined), spending = this.project?.spending): Promise<Answer> {
+  private async request(endpoint: Endpoint, question: Question, most: Bill, settings = this.project?.settings ?? cleanSettings(undefined), spending = this.project?.spending, noted?: { kind: SpendKind; about: string }): Promise<Answer> {
     // The same one to the end, whatever gets opened meanwhile.
     const gate = this.gate;
     const example = this.project?.example;
@@ -866,12 +881,13 @@ export class App {
         answer = exampleAnswer(question, example);
       } else answer = await askX(question);
     } finally {
-      const returned = answer.ok ? (answer.users?.length ?? 0) : answer.code === 'timeout' ? most : 0;
+      const returned: Bill = answer.ok ? { profiles: answer.users?.length ?? 0, posts: answer.tweets?.length ?? 0, lists: answer.lists?.length ?? 0, counts: endpoint === 'count' ? 1 : 0 } : answer.code === 'timeout' ? (typeof most === 'number' ? { profiles: most } : most) : {};
+      const usd = costOf(returned, settings);
       const tooMany = !answer.ok && answer.code === 'too-many';
       gate.finish(endpoint, returned, settings, answer.limit || tooMany ? { remaining: answer.limit?.remaining ?? null, resetAt: answer.limit?.resetAt ?? null, tooMany } : undefined);
-      if (endpoint !== 'connect' && returned) {
-        const about = 'id' in question ? question.id : answer.ok ? answer.users?.[0]?.id : undefined;
-        spending?.push({ at: new Date().toISOString(), kind: endpoint, profiles: returned, usd: returned * settings.pricePerProfile, ...(about ? { about } : {}), ...(answer.ok ? {} : { unsure: true as const }) });
+      if (endpoint !== 'connect' && usd) {
+        const about = noted ? noted.about : 'id' in question ? question.id : answer.ok ? answer.users?.[0]?.id : undefined;
+        spending?.push({ at: new Date().toISOString(), kind: noted?.kind ?? (endpoint as SpendKind), profiles: profilesIn(returned), ...(returned.posts ? { posts: returned.posts } : {}), ...(returned.lists ? { lists: returned.lists } : {}), usd, ...(about ? { about } : {}), ...(answer.ok ? {} : { unsure: true as const }) });
         // Not in the saved file yet, whatever Undo brings back.
         if (spending && spending === this.project?.spending) {
           for (const snapshot of [...this.undoStack, ...this.redoStack]) snapshot.rev = ++this.revSeq;
@@ -903,7 +919,7 @@ export class App {
   }
 
   /** Whether a request the person just asked for may go out. The short pause is waited for, not turned into a problem. */
-  private async ready(endpoint: Endpoint, most: number, settings: Settings): Promise<Refusal | null> {
+  private async ready(endpoint: Endpoint, most: Bill, settings: Settings): Promise<Refusal | null> {
     const refusal = this.gate.check(endpoint, most, settings);
     if (refusal?.why !== 'pause') return refusal;
     await new Promise((done) => window.setTimeout(done, Math.max(0, refusal.until - Date.now()) + 30));
@@ -928,7 +944,7 @@ export class App {
       const refusal = this.gate.check(endpoint, 0, cleanSettings(undefined));
       return refusal?.why === 'limit' ? this.refusalText(refusal) : problemText(answer.code);
     }
-    return endpoint === 'reposts' ? postProblemText(answer.code) : problemText(answer.code);
+    return endpoint === 'reposts' || endpoint === 'times' ? postProblemText(answer.code) : problemText(answer.code);
   }
 
   /** Connected already, or connects with the person's keys. */
@@ -1088,11 +1104,22 @@ export class App {
       name: name || (project.example && !findByUsername(project, NEW_PROFILE) ? `@${NEW_PROFILE}` : ''),
       note: this.exampleNote(),
       usd: project.settings.pricePerProfile,
-      known: (username) => !!this.project && !!findByUsername(this.project, username),
+      known: (username) => (this.project && findByUsername(this.project, username)) ?? null,
+      extras: { topics: project.topics, settings: project.settings },
+      find: () => this.findProfiles(),
       parse: (text) => parseUsername(text, this.longestName),
-      add: async (username) => {
+      add: async (username, picks, usd) => {
         if (this.project?.head !== project.head) return null;
         const had = findByUsername(this.project, username);
+        if (had && picks.length) {
+          if (!(await this.connect())) return t('Connect with X first.', 'Conéctate primero con X.');
+          const over = this.overCap(usd);
+          if (over) return over;
+          this.focus(had.id);
+          // After this dialog closes.
+          window.setTimeout(() => void this.runPicks(picks, { profile: had }));
+          return null;
+        }
         if (had) {
           // Looked for by name, so it matters to the person.
           if (!had.starred && had.id !== this.project.head) this.star(had.id);
@@ -1102,6 +1129,8 @@ export class App {
         }
         if (!(await this.connect())) return t('Connect with X to add it.', 'Conéctate con X para agregarlo.');
         const { settings } = this.project;
+        const over = this.overCap(usd + settings.pricePerProfile);
+        if (over) return over;
         const refusal = await this.ready('user', 1, settings);
         if (refusal) return this.refusalText(refusal);
         const answer = await this.request('user', { op: 'user', username, bearer: this.bearer ?? '' }, 1);
@@ -1114,9 +1143,198 @@ export class App {
           q.profiles.find((x) => x.id === user.id)!.starred = true;
         });
         this.focus(user.id);
+        if (picks.length) window.setTimeout(() => void this.runPicks(picks, { profile: this.project!.profiles.find((x) => x.id === user.id) }));
         toast(t(`@${user.username} is in your project, highlighted.`, `@${user.username} ya está en tu proyecto, destacado.`), { label: t('Save', 'Guardar'), onClick: () => this.save() }, 9000);
         return null;
       },
+    });
+  }
+
+  /** Go to an account that is named somewhere, or offer to add it. */
+  private goOrAdd(username: string): void {
+    const had = this.project && findByUsername(this.project, username);
+    if (had) this.focus(had.id);
+    else this.addProfile(`@${username}`);
+  }
+
+  /** What is wrong with spending this much more, before asking for anything. */
+  private overCap(usd: number): string | null {
+    const settings = this.project?.settings ?? cleanSettings(undefined);
+    const wouldSpend = this.gate.spentUsd + usd;
+    return wouldSpend > settings.capUsd + 1e-9 ? this.refusalText({ why: 'cap', wouldSpend }) : null;
+  }
+
+  /** Checks with what else can be asked about a profile, a post or some words. Nothing is asked until the person confirms. */
+  private askMore(about: Partial<ExtrasFor>): void {
+    const project = this.project;
+    if (!project) return;
+    const { profile, post } = about;
+    extrasDialog({
+      ...about,
+      topics: project.topics,
+      settings: project.settings,
+      title: profile ? t(`What else about @${profile.username}?`, `¿Qué más de @${profile.username}?`) : post ? t('What else about this post?', '¿Qué más de este tuit?') : t('What do you want to know?', '¿Qué quieres saber?'),
+      note: this.exampleNote(),
+      problem: (usd) => this.overCap(usd),
+      go: (picks) => void this.runPicks(picks, { profile, post }),
+    });
+  }
+
+  private moreOfTopic(topic: Topic): void {
+    const { kind, text } = topic;
+    if (kind === 'mentions') return this.askMore({ profile: this.project?.profiles.find((p) => p.id === text), only: ['mentions'], start: ['mentions'] });
+    if (kind === 'replies') return this.askMore({ post: this.project?.posts.find((x) => x.id === text), only: ['replies'], start: ['replies'] });
+    if (kind === 'list') return void this.askGroup('members', topic);
+    if (kind === 'affiliates' || kind === 'found') return void this.askGroup(kind, topic);
+    this.askMore({ words: kind === 'tag' ? `#${text}` : text, only: ['count', 'people'] });
+  }
+
+  private findProfiles(): void {
+    const project = this.project;
+    if (!project) return;
+    const max = project.settings.perClick;
+    const usd = max * project.settings.pricePerProfile;
+    findDialog({ max, usd, note: this.exampleNote(), problem: () => this.overCap(usd), go: (words) => void this.runSteps([this.groupStep('found', aboutId('found', words))]) });
+  }
+
+  /** The next page of a group of people, after saying what it costs. */
+  private async askGroup(kind: 'members' | 'affiliates' | 'found', about: About): Promise<void> {
+    const project = this.project;
+    if (!project) return;
+    const max = project.settings.perClick;
+    const usd = max * project.settings.pricePerProfile;
+    const over = this.overCap(usd);
+    if (over) return this.sayRefusal({ why: 'cap', wouldSpend: this.gate.spentUsd + usd });
+    const had = project.topics.find((x) => x.id === about.id);
+    const note = this.exampleNote();
+    const ok = await confirmDialog({
+      title: topicTitle(about, namesIn(project)),
+      message: [
+        ...(note ? [note] : []),
+        t(`This asks X for up to ${max} profiles, about ${formatUsd(usd)} at most. They come to your project, loose if nothing joins them.`, `Esto le pide a X hasta ${max} perfiles, cerca de ${formatUsd(usd)} como máximo. Llegan a tu proyecto, sueltos si nada los une.`),
+        ...(had?.page?.state === 'done' ? [t('X had no more: asking again starts over and costs again.', 'X no tenía más: pedirlo otra vez empieza de cero y cuesta de nuevo.')] : []),
+      ],
+      confirmLabel: t(`Ask for ${max}`, `Pedir ${max}`),
+    });
+    if (ok && this.project === project) await this.runSteps([this.groupStep(kind, about)]);
+  }
+
+  private groupStep(kind: 'members' | 'affiliates' | 'found', about: About): Step {
+    const { settings, topics } = this.project!;
+    const max = settings.perClick;
+    const page = topics.find((x) => x.id === about.id)?.page;
+    const token = page?.state === 'more' ? page.token : null;
+    return this.step(topicTitle(about, namesIn(this.project!)), { profiles: max }, 'topics', kind, { kind, about: about.id }, (bearer) => (kind === 'found' ? { op: kind, words: about.text, max, token, bearer } : { op: kind, id: about.text, max, token, bearer }), (answer, now) => {
+      const users = answer.users ?? [];
+      const known = new Set(this.project!.profiles.map((p) => p.id));
+      this.keep((q) => void mergeGroup(q, about, users, answer.next ?? null, now));
+      return this.cameText(users.length, users.filter((u) => !known.has(u.id)).length);
+    });
+  }
+
+  private cameText(people: number, added: number): string {
+    return people ? t(`${people} ${people === 1 ? 'profile' : 'profiles'}, ${added} new.`, `${people} ${people === 1 ? 'perfil' : 'perfiles'}, ${added} ${added === 1 ? 'nuevo' : 'nuevos'}.`) : t('X returned nobody.', 'X no devolvió a nadie.');
+  }
+
+  /** One request that waits for its turn, and what to do with its answer. */
+  private step(name: string, bill: Bill, screen: Step['screen'], endpoint: Endpoint, noted: { kind: SpendKind; about: string }, ask: (bearer: string) => Question, take: (answer: Extract<Answer, { ok: true }>, now: string) => string): Step {
+    const head = this.project!.head;
+    return {
+      name,
+      bill,
+      screen,
+      run: async () => {
+        const settings = this.project?.settings;
+        if (!settings || !this.bearer) return { ok: false, text: t('Connect with X first.', 'Conéctate primero con X.'), stop: true };
+        const refusal = await this.ready(endpoint, bill, settings);
+        if (refusal) return { ok: false, text: this.refusalText(refusal), stop: true };
+        if (!this.bearer || this.project?.head !== head) return { ok: false, text: '', stop: true };
+        const answer = await this.request(endpoint, ask(this.bearer), bill, settings, this.project.spending, noted);
+        if (!this.project || this.project.head !== head) return { ok: false, text: '', stop: true };
+        if (!answer.ok) return { ok: false, text: this.failure(answer, endpoint), stop: !['private', 'not-found', 'suspended', 'bad-request', 'example-only'].includes(answer.code) };
+        return { ok: true, text: take(answer, new Date().toISOString()) };
+      },
+    };
+  }
+
+  /** Each thing the person checked, as a request. */
+  private stepFor({ kind, topic, span }: Choice, { profile: p, post }: Partial<ExtrasFor>): Step {
+    const project = this.project!;
+    const { settings } = project;
+    const max = howManyOf(kind, settings);
+    const bill = billOf(kind, settings);
+    const name = topic ? `${extraName(kind, max)}: ${topicTitle(topic, namesIn(project))}` : extraName(kind, max);
+    const make = (endpoint: Endpoint, about: string, ask: (bearer: string) => Question, take: Parameters<App['step']>[6]) => this.step(name, bill, SCREEN[kind], endpoint, { kind: kind as SpendKind, about }, ask, take);
+    /** Only what isn't here yet. */
+    const missing = (list: { id: string }[] | undefined) => {
+      const edges = span && edgesOf(list ?? []);
+      return edges ? (span === 'new' ? { since: edges.newest } : { until: edges.oldest }) : {};
+    };
+    const people = (about: About, endpoint: Endpoint, question: (extra: { since?: string; until?: string; bearer: string }) => Question) =>
+      make(endpoint, about.id, (bearer) => question({ ...missing(this.project!.topics.find((x) => x.id === about.id)?.uses), bearer }), (answer, now) => {
+        const users = answer.users ?? [];
+        const known = new Set(this.project!.profiles.map((x) => x.id));
+        const uses = (answer.tweets ?? []).flatMap((x) => (x.author ? [{ id: x.id, at: x.at, author: x.author, kind: x.kind }] : []));
+        this.keep((q) => void mergeTopicPeople(q, about, uses, users, now));
+        return this.cameText(users.length, users.filter((u) => !known.has(u.id)).length);
+      });
+    const words = topic as (About & { kind: WordKind }) | undefined;
+    const tweetsText = (n: number) => (n ? t(`${n} ${n === 1 ? 'tweet' : 'tweets'}.`, `${n} ${n === 1 ? 'tuit' : 'tuits'}.`) : t('No new tweets.', 'Ningún tuit nuevo.'));
+    const pageToken = (page: Profile['listsPage']) => (page?.state === 'more' ? page.token : null);
+    switch (kind) {
+      case 'rhythm':
+        return make('count', p!.id, (bearer) => ({ op: 'count', username: this.project!.profiles.find((x) => x.id === p!.id)?.username ?? p!.username, bearer }), (answer, now) => {
+          const buckets = answer.buckets ?? [];
+          this.keep((q) => mergeRhythm(q, p!.id, buckets, now));
+          return t(`${buckets.reduce((n, x) => n + x.count, 0)} tweets in 7 days.`, `${buckets.reduce((n, x) => n + x.count, 0)} tuits en 7 días.`);
+        });
+      case 'tweets':
+        return make('tweets', p!.id, (bearer) => ({ op: 'tweets', id: p!.id, max, ...missing(this.project!.profiles.find((x) => x.id === p!.id)?.tweets), bearer }), (answer, now) => {
+          const tweets = (answer.tweets ?? []).map(({ author: _, ...x }) => x);
+          this.keep((q) => mergeTweets(q, p!.id, tweets, now));
+          return tweetsText(tweets.length);
+        });
+      case 'lists':
+        return make('lists', p!.id, (bearer) => ({ op: 'lists', id: p!.id, max, token: pageToken(p!.listsPage), bearer }), (answer, now) => {
+          const lists: XList[] = answer.lists ?? [];
+          this.keep((q) => mergeLists(q, p!.id, lists, answer.next ?? null, now));
+          return lists.length ? t(`${lists.length} ${lists.length === 1 ? 'list' : 'lists'}.`, `${lists.length} ${lists.length === 1 ? 'lista' : 'listas'}.`) : t('It is in no public list.', 'No está en ninguna lista pública.');
+        });
+      case 'affiliates':
+        return { ...this.groupStep('affiliates', aboutId('affiliates', p!.id)), name };
+      case 'mentions':
+        return people(aboutId('mentions', p!.id), 'mentions', (extra) => ({ op: 'mentions', id: p!.id, max, ...extra }));
+      case 'replies':
+        return people(aboutId('replies', post!.id), 'search', (extra) => ({ op: 'search', conversation: post!.id, max, ...extra }));
+      case 'people':
+        return people(words!, 'search', (extra) => ({ op: 'search', topic: { kind: words!.kind, text: words!.text }, max, ...extra }));
+      case 'count':
+        return make('count', words!.id, (bearer) => ({ op: 'count', topic: { kind: words!.kind, text: words!.text }, bearer }), (answer, now) => {
+          const buckets = answer.buckets ?? [];
+          this.keep((q) => mergeTopicCount(q, words!, buckets, now));
+          return t(`${buckets.reduce((n, x) => n + x.count, 0)} tweets in 7 days.`, `${buckets.reduce((n, x) => n + x.count, 0)} tuits en 7 días.`);
+        });
+      case 'times':
+        return make('times', post!.id, (bearer) => ({ op: 'times', id: post!.id, max, token: pageToken(post!.timesPage), bearer }), (answer, now) => {
+          const uses = (answer.tweets ?? []).flatMap((x) => (x.author ? [{ author: x.author, at: x.at }] : []));
+          this.keep((q) => mergeTimes(q, post!.id, uses, answer.next ?? null, now));
+          return uses.length ? t(`The time of ${uses.length} reposts.`, `La hora de ${uses.length} reposts.`) : t('X returned none.', 'X no devolvió ninguno.');
+        });
+    }
+  }
+
+  private async runPicks(picks: Choice[], about: Partial<ExtrasFor>): Promise<void> {
+    if (!this.project || !picks.length) return;
+    // A page may have moved since the dialog opened.
+    const fresh = { profile: this.project.profiles.find((x) => x.id === about.profile?.id), post: this.project.posts.find((x) => x.id === about.post?.id) };
+    await this.runSteps(picks.map((pick) => this.stepFor(pick, fresh)));
+  }
+
+  private async runSteps(steps: Step[]): Promise<void> {
+    if (!(await this.connect())) return;
+    await stepsDialog(steps, (screen) => {
+      this.patternsState.chart = screen;
+      this.showPatterns();
     });
   }
 
@@ -1188,17 +1406,28 @@ export class App {
     const usd = max * project.settings.pricePerProfile;
     const early = this.gate.check('reposts', max, project.settings);
     if (early && early.why !== 'pause') return this.sayRefusal(early);
+    const changed = () => {
+      const all = usd + checks.usd();
+      reach.textContent = t(`In total, about ${formatUsd(all)} at most. The session would reach about ${formatUsd(this.gate.spentUsd + all)} of ${formatUsd(project.settings.capUsd)}.`, `En total, cerca de ${formatUsd(all)} como máximo. La sesión llegaría a cerca de ${formatUsd(this.gate.spentUsd + all)} de ${formatUsd(project.settings.capUsd)}.`);
+    };
+    const reach = h('span', { 'aria-live': 'polite' });
+    const checks = extraChecks({ post: had ?? { ...target, name: '', people: [], repostsAt: '', page: { state: 'none' } }, topics: project.topics, settings: project.settings }, () => changed());
+    checks.update();
     const ok = await confirmDialog({
       title: had ? t('More people who reposted it', 'Más personas que lo repostearon') : t('Who reposted this post', 'Quiénes repostearon este tuit'),
       message: [
         ...(this.exampleNote() ? [this.exampleNote()] : []),
         h('span', {}, t('This asks X for up to ', 'Esto le pide a X hasta '), h('strong', {}, t(`${max} profiles`, `${max} perfiles`)), t(', about ', ', cerca de '), h('strong', {}, formatUsd(usd)), t(' at most.', ' como máximo.')),
         t('X chooses who comes. If someone you already have is among them, X may charge for them again; on the map they aren’t repeated.', 'X decide quiénes vienen. Si entre ellos hay alguien que ya tienes, X puede volver a cobrarlo; en el mapa no se repite.'),
-        t(`The session would reach about ${formatUsd(this.gate.spentUsd + usd)} of ${formatUsd(project.settings.capUsd)}.`, `La sesión llegaría a cerca de ${formatUsd(this.gate.spentUsd + usd)} de ${formatUsd(project.settings.capUsd)}.`),
+        h('div', { class: 'more-extras' }, h('strong', {}, t('What else do you want to ask?', '¿Qué más quieres consultar?')), checks.el),
+        reach,
       ],
       confirmLabel: t(`Ask for ${max}`, `Pedir ${max}`),
     });
     if (!ok || !this.bearer || this.project !== project) return;
+    const picks: Choice[] = checks.any() ? (checks.picks({ show: () => false } as never) ?? []) : [];
+    const over = this.overCap(usd + checks.usd());
+    if (over) return this.sayRefusal({ why: 'cap', wouldSpend: this.gate.spentUsd + usd + checks.usd() });
     const refusal = await this.ready('reposts', max, project.settings);
     if (this.project !== project || !this.bearer) return;
     if (refusal) return this.sayRefusal(refusal);
@@ -1218,6 +1447,7 @@ export class App {
     });
     if (!had) this.focus(postNodeId(target.id));
     toast(t(`${users.length} people: ${result.added.length} new, ${result.known.length} already in your project.`, `${users.length} personas: ${result.added.length} nuevas, ${result.known.length} ya estaban en tu proyecto.`), { label: t('Save', 'Guardar'), onClick: () => this.save() }, 9000);
+    if (picks.length) await this.runPicks(picks, { post: this.project.posts.find((x) => x.id === target.id) });
   }
 
   private sayRefusal(refusal: Refusal): void {

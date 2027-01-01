@@ -139,3 +139,29 @@ it('asks for who a profile follows with the same checks', () => {
   expect(requestUrl({ op: 'following', id: '1', max: 20, token: 'abc' })).toMatch(/^https:\/\/api\.x\.com\/2\/users\/1\/following\?.*max_results=20&pagination_token=abc$/);
   for (const q of [{ op: 'following', id: '1/x', max: 5 }, { op: 'following', id: '1', max: 51 }, { op: 'following', id: '1', max: 5, token: 'a&b' }]) expect(requestUrl(q)).toBe(null);
 });
+
+it('asks for tweets and counts with the same checks, and never brings back what a tweet says', () => {
+  const url = (q) => { const u = requestUrl(q); return u && new URL(u); };
+  const query = (q) => url(q)?.searchParams.get('query');
+  expect(url({ op: 'tweets', id: '7', max: 20 }).pathname).toBe('/2/users/7/tweets');
+  expect(url({ op: 'tweets', id: '7', max: 20 }).searchParams.has('expansions')).toBe(false);
+  for (const q of [{ id: '7', max: 4 }, { id: '7', max: 51 }, { id: '7/x', max: 20 }]) expect(requestUrl({ op: 'tweets', ...q })).toBe(null);
+  expect(query({ op: 'count', username: 'invented' })).toBe('from:invented');
+  expect(query({ op: 'count', topic: { kind: 'tag', text: 'niñez_2030' } })).toBe('#niñez_2030');
+  expect(query({ op: 'count', topic: { kind: 'link', text: 'shop.example/a' } })).toBe('url:"shop.example/a"');
+  expect(query({ op: 'search', max: 10, topic: { kind: 'phrase', text: 'from:someone OR hi' } })).toBe('"from:someone OR hi"');
+  for (const topic of [{ kind: 'tag', text: 'a OR b' }, { kind: 'link', text: 'a.b" OR x' }, { kind: 'phrase', text: 'a" OR from:b "' }, { kind: 'other', text: 'hello' }, null]) expect(requestUrl({ op: 'search', max: 10, topic })).toBe(null);
+  expect(requestUrl({ op: 'count', username: 'a OR b' })).toBe(null);
+
+  const body = { data: [
+    { id: '1', text: 'RT @Someone: a secret', created_at: '2027-01-01T00:00:00Z', author_id: '9', referenced_tweets: [{ type: 'retweeted', id: '5' }], entities: { hashtags: [{ tag: 'Wow' }], urls: [{ expanded_url: 'https://x.com/Someone/status/5/photo/1' }, { expanded_url: 'https://shop.example/a?b=1' }] } },
+    { id: '2', text: '@Other a secret', created_at: '2027-01-01T01:00:00Z', referenced_tweets: [{ type: 'replied_to', id: '6' }] },
+    { id: '3', text: 'a secret https://t.co/x', created_at: '2027-01-01T02:00:00Z', referenced_tweets: [{ type: 'quoted', id: '8' }], entities: { urls: [{ expanded_url: 'https://twitter.com/Third/status/8' }] } },
+    { id: '4', text: 'a secret', created_at: '2027-01-01T03:00:00Z' },
+  ], includes: { users: [{ id: '9', username: 'invented' }] } };
+  const answer = readAnswer('search', 200, body, null);
+  expect(JSON.stringify(answer)).not.toContain('secret');
+  expect(answer.users.map((u) => u.id)).toEqual(['9']);
+  expect(answer.tweets.map((x) => [x.kind, x.to, x.links])).toEqual([['repost', 'Someone', ['https://shop.example/a?b=1']], ['reply', 'Other', []], ['quote', 'Third', []], ['post', undefined, []]]);
+  expect(readAnswer('count', 200, { data: [{ start: '2027-01-01T00:00:00Z', end: 'x', tweet_count: 3 }], meta: {} }, null).buckets).toEqual([{ start: '2027-01-01T00:00:00Z', count: 3 }]);
+});

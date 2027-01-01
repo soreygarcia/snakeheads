@@ -1,6 +1,6 @@
 import type { Advice } from '../data/advice';
 import { alikeHubs, arrivals, compareGroups, GROUP_FROM, RATES, traitCombos, TRAITS, waysBetween, type RateId, type TraitId } from '../data/insights';
-import type { Profile } from '../data/model';
+import type { Profile, Topic, XList } from '../data/model';
 import { followRatio, postsPerDay } from '../data/patterns';
 import { nodeName } from '../graph/graph';
 import { overviewLayout } from '../graph/overview';
@@ -28,6 +28,18 @@ export interface Stage {
   choose(ids: string[], on: boolean, e: MouseEvent | KeyboardEvent): void;
   /** See who they are, one card each. */
   gallery(ids: string[]): void;
+  /** A row with a bar; pressing it chooses those profiles. */
+  barRow(name: string, ids: string[], most: number): HTMLElement;
+  knows(username: string): boolean;
+  /** Go to an account, or offer to add it. */
+  onMention(username: string): void;
+  /** Offer to ask X about a hashtag, link or phrase. */
+  onWords(words: string): void;
+  onList(list: XList): void;
+  onTopic(topic: Topic): void;
+  onDropTopic(id: string): void;
+  /** Offer to ask for more about a post. */
+  onPost(id: string): void;
 }
 
 const empty = (text: string) => h('p', { class: 'muted patterns-empty' }, text);

@@ -31,7 +31,7 @@ export function createServer({ port, askX = fetch, now = Date.now, dist = DIST }
   let busy = false;
   let nextAt = 0;
   /** Until when X asked to stop, for each question. Only times: nothing about the person or the profiles. */
-  const stopUntil = { connect: 0, user: 0, followers: 0, following: 0, reposts: 0 };
+  const stopUntil = { connect: 0, user: 0, followers: 0, following: 0, reposts: 0, count: 0, tweets: 0, mentions: 0, search: 0, times: 0, lists: 0, members: 0, affiliates: 0, found: 0 };
 
   const send = (res, status, body) => {
     res.writeHead(status, { ...SECURITY, 'Content-Type': 'application/json; charset=utf-8' });

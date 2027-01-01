@@ -73,6 +73,74 @@ export interface Profile extends XUser {
   followingAt?: string;
   /** How far those it follows were read. */
   followingPage?: FollowerPage;
+  /** How many tweets it posted each hour. */
+  activity?: HourCounts;
+  /** Its latest tweets, newest first, without what they say. */
+  tweets?: Tweet[];
+  tweetsAt?: string;
+  /** Public lists it is in. */
+  lists?: XList[];
+  listsAt?: string;
+  listsPage?: FollowerPage;
+}
+
+export interface XList {
+  id: string;
+  name: string;
+  members: number | null;
+}
+
+export interface HourCounts {
+  /** When X was last asked. */
+  at: string;
+  /** The first hour. */
+  start: string;
+  /** One number per hour from there. Null: never asked for. */
+  hours: (number | null)[];
+}
+
+export type TweetKind = 'post' | 'repost' | 'reply' | 'quote';
+
+/** What a tweet was and what it pointed to. Its text is never kept. */
+export interface Tweet {
+  id: string;
+  at: string;
+  kind: TweetKind;
+  /** Username it reposted, answered or quoted. */
+  to?: string;
+  tags: string[];
+  links: string[];
+}
+
+export type WordKind = 'tag' | 'link' | 'phrase';
+/** Words looked for; who mentions a profile; who answered a post; and groups of people: of a list, of an organization, found by a word. */
+export type TopicKind = WordKind | 'mentions' | 'replies' | 'list' | 'affiliates' | 'found';
+
+/** One tweet that used a topic, and whose it was. */
+export interface Use {
+  id: string;
+  at: string;
+  /** Id of the profile. */
+  author: string;
+  kind: TweetKind;
+}
+
+/** Something the person asked X about that brings people together. */
+export interface Topic {
+  id: string;
+  kind: TopicKind;
+  /** The words; or X's id of the profile, post or list. */
+  text: string;
+  /** Of a list. */
+  name?: string;
+  counts?: HourCounts;
+  /** Newest first. */
+  uses: Use[];
+  usesAt?: string;
+  /** Ids of the profiles in the group, in X's order. */
+  people?: string[];
+  peopleAt?: string;
+  page?: FollowerPage;
 }
 
 /** The two lists X has of a profile: who follows it, and who it follows. */
@@ -95,6 +163,10 @@ export interface Post {
   people: string[];
   repostsAt: string;
   page: FollowerPage;
+  /** When each one reposted it, by profile id. Some may not be in the project. */
+  times?: Record<string, string>;
+  timesAt?: string;
+  timesPage?: FollowerPage;
 }
 
 export interface Category {
@@ -121,18 +193,23 @@ export interface Settings {
   capUsd: number;
   /** Approximate price of each profile X returns, in USD. */
   pricePerProfile: number;
+  /** Approximate price of each tweet or list X returns, and of each count, in USD. */
+  pricePerPost: number;
 }
 
-export type SpendKind = 'user' | 'followers' | 'following' | 'reposts' | 'other';
+export type SpendKind = 'user' | 'followers' | 'following' | 'reposts' | 'rhythm' | 'tweets' | 'mentions' | 'lists' | 'affiliates' | 'count' | 'people' | 'times' | 'replies' | 'members' | 'found' | 'other';
 
 /** One request that brought profiles, or that X may have charged for. Undo never takes it away. */
 export interface Spend {
   at: string;
   kind: SpendKind;
   profiles: number;
+  /** Tweets, when it brought any. */
+  posts?: number;
+  lists?: number;
   /** Approximate, at the price set then. */
   usd: number;
-  /** Id of the profile it was about, or of the post for reposts. */
+  /** Id of the profile it was about, of the post for reposts, or of the topic. */
   about?: string;
   /** No answer came, so these are the most it could have cost. */
   unsure?: true;
@@ -157,12 +234,13 @@ export interface Project {
   profiles: Profile[];
   follows: Follow[];
   posts: Post[];
+  topics: Topic[];
   /** Everything this project has cost, oldest first. */
   spending: Spend[];
 }
 
 export const MAX_PER_CLICK = 50;
-export const DEFAULT_SETTINGS: Settings = { perClick: 20, capUsd: 2, pricePerProfile: 0.01 };
+export const DEFAULT_SETTINGS: Settings = { perClick: 20, capUsd: 2, pricePerProfile: 0.01, pricePerPost: 0.005 };
 
 export function cleanSettings(input: Partial<Record<keyof Settings, unknown>> | undefined): Settings {
   const num = (v: unknown, min: number, max: number, fallback: number) =>
@@ -171,6 +249,7 @@ export function cleanSettings(input: Partial<Record<keyof Settings, unknown>> | 
     perClick: Math.round(num(input?.perClick, 1, MAX_PER_CLICK, DEFAULT_SETTINGS.perClick)),
     capUsd: num(input?.capUsd, 0, 1000, DEFAULT_SETTINGS.capUsd),
     pricePerProfile: num(input?.pricePerProfile, 0.001, 1, DEFAULT_SETTINGS.pricePerProfile),
+    pricePerPost: num(input?.pricePerPost, 0.001, 1, DEFAULT_SETTINGS.pricePerPost),
   };
 }
 

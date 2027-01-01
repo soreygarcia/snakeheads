@@ -59,6 +59,6 @@ describe('Gate', () => {
 });
 
 it('keeps settings within low limits', () => {
-  expect(cleanSettings({ perClick: 1000, capUsd: -1, pricePerProfile: 0 })).toEqual({ perClick: 50, capUsd: 0, pricePerProfile: 0.001 });
+  expect(cleanSettings({ perClick: 1000, capUsd: -1, pricePerProfile: 0 })).toEqual({ perClick: 50, capUsd: 0, pricePerProfile: 0.001, pricePerPost: 0.005 });
   expect(cleanSettings(undefined).perClick).toBe(20);
 });

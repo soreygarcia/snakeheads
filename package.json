@@ -1,0 +1,33 @@
+{
+  "name": "snakeheads",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Look at the connections between X profiles by hand, one click at a time.",
+  "type": "module",
+  "engines": { "node": "^20.19.0 || >=22.12.0" },
+  "scripts": {
+    "start": "npm run build && node server/start.mjs",
+    "build": "node scripts/licenses.mjs && tsc --noEmit && vite build --logLevel warn",
+    "licenses": "node scripts/licenses.mjs",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "d3-ease": "^3.0.2",
+    "d3-force": "^3.0.1",
+    "d3-selection": "^3.0.1",
+    "d3-timer": "^3.0.2",
+    "d3-transition": "^3.0.2",
+    "d3-zoom": "^3.0.1"
+  },
+  "devDependencies": {
+    "@types/d3-ease": "^3.0.2",
+    "@types/d3-force": "^3.0.10",
+    "@types/d3-selection": "^3.0.14",
+    "@types/d3-timer": "^3.0.2",
+    "@types/d3-transition": "^3.0.9",
+    "@types/d3-zoom": "^3.0.9",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
+  }
+}

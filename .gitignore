@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+.vite/
+*.local
+.env*
+.DS_Store
+npm-debug.log*
+
+# Project files hold real profiles, notes and (encrypted) credentials: never commit them.
+*.snakeheads.json
+*.snakeheads*.json
+/projects/
+/*.json
+!/package.json
+!/package-lock.json
+!/tsconfig.json

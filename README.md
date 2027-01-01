@@ -105,6 +105,10 @@ Si pides ayuda, copia el mensaje que ves, pero **nunca envíes tus claves**.
 
 Si la descargaste como ZIP: descárgalo otra vez, descomprímelo en una carpeta nueva y repite `npm install`. Si usas Git (`git clone` la primera vez), basta con `git pull` en la carpeta; repite `npm install` solo si `npm start` dice que falta algo. Tus proyectos son archivos aparte y no cambian.
 
+## Responsabilidad
+
+SnakeHeads es un proyecto independiente, sin relación con X, y se ofrece tal como está, sin garantías. Corre en tu propio computador: quien publica este código no ve qué consultas, no recibe tus datos ni tus claves, y no participa en el uso que le des. Cada persona responde por lo que hace con ella y por cumplir las reglas de X y las leyes de su país.
+
 ## Qué hace cada cosa
 
 ### Colores por seguidos y seguidores
@@ -197,7 +201,7 @@ To look around first, press **See a silly example** on the start screen: invente
 
 You need the Consumer Key and Secret (or the Bearer Token) of your own X app, plus credits; the start screen explains how to get them. You type them in the app when you start a project, never in a file here. Every request comes from a click, one at a time, up to 50 followers, with the approximate cost shown first and a session cap. Nothing is stored in the browser except language and theme. Projects are saved where you choose: without keys (recommended), with your keys encrypted, or fully encrypted. A forgotten password can't be recovered.
 
-These are real people's profiles, and a suspicion isn't proof. Each person answers for their own use; X's rules restrict investigating its users and identifying bots without its written permission.
+These are real people's profiles, and a suspicion isn't proof. This is an independent project, not related to X, offered as is and without warranty. It runs on your own computer: whoever publishes this code doesn't see your requests, data or keys. Each person answers for their own use; X's rules restrict investigating its users and identifying bots without its written permission.
 
 ---
 

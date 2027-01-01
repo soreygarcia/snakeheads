@@ -6,7 +6,19 @@ Mira a mano quién sigue a quién en X, en un mapa fácil de recorrer.
 
 ## Descárgala y úsala
 
-No necesitas saber programar. Solo toma unos minutos la primera vez. Elige cómo prefieres hacerlo: [con ayuda de una IA](#con-ayuda-de-tu-ia-favorita) o [paso a paso](#paso-a-paso).
+No necesitas saber programar. Solo toma unos minutos la primera vez. Elige cómo prefieres hacerlo: [con doble clic](#con-doble-clic), [con ayuda de una IA](#con-ayuda-de-tu-ia-favorita) o [con comandos](#con-comandos).
+
+### Con doble clic
+
+1. [⬇ Descarga SnakeHeads (ZIP)](../../archive/refs/heads/main.zip) y descomprímela: en Windows, clic derecho → **Extraer todo**; en Mac, doble clic.
+2. Instala [Node.js](https://nodejs.org), el programa que la hace funcionar: descarga la versión que dice **LTS** y acepta todo como viene.
+3. Abre la carpeta y haz doble clic en **Abrir SnakeHeads - Windows** o **Abrir SnakeHeads - Mac**.
+
+La primera vez tarda unos minutos mientras se prepara. Después se abre sola en tu navegador: pulsa **ES** para verla en español y luego **Ver un ejemplo absurdo**. Deja abierta la ventana negra mientras la usas y ciérrala al terminar. Las próximas veces, solo repites el paso 3.
+
+**¿Sale un aviso de seguridad?** Es normal la primera vez: tu computador avisa porque el archivo viene de internet y no está firmado por una empresa. Ábrelo solo si lo descargaste de esta página.
+- **Windows:** pulsa **Más información** → **Ejecutar de todas formas**, o **Ejecutar**.
+- **Mac:** cierra el aviso, entra a **Ajustes del Sistema** → **Privacidad y seguridad**, baja hasta ver el nombre del archivo y pulsa **Abrir igualmente**.
 
 ### Con ayuda de tu IA favorita
 
@@ -24,10 +36,12 @@ Lo que debes saber:
 - Ya descargué el ZIP de la app. Primero ayúdame a descomprimirlo.
 - Necesita Node.js, versión LTS, 22.12 o más nueva. Revisa primero si ya
   lo tengo. Si no, se descarga solo de https://nodejs.org
-- Los comandos se escriben en una terminal abierta en la carpeta que
+- La forma más fácil: doble clic en "Abrir SnakeHeads - Windows.bat" o en
+  "Abrir SnakeHeads - Mac.command", dentro de la carpeta. Si sale un aviso
+  de seguridad, explícame qué significa y cómo seguir.
+- Si eso falla, los comandos se escriben en una terminal abierta en la carpeta que
   contiene el archivo package.json. En Windows usa cmd, no PowerShell.
-- La primera vez: npm install
-- Para abrirla: npm start
+  La primera vez: npm install. Para abrirla: npm start
 - Se abre en el navegador, en http://127.0.0.1:5757, y la terminal debe
   quedar abierta mientras la uso. Se cierra con Ctrl+C.
 - Si tienes acceso a la carpeta, el archivo README.md explica el resto.
@@ -51,9 +65,9 @@ vez mañana.
 
 Hay dos tipos de IA, y el texto sirve para ambos. Las de **chat** te dicen qué hacer y tú lo haces. Las que **trabajan en tu computador** (como Claude Code o Codex) pueden hacerlo por ti: ábrelas en la carpeta de la app y lee lo que te piden antes de aceptar.
 
-**Nunca le pases a una IA tus claves de X ni tus archivos de proyecto.** Una IA también se puede equivocar: si te pide algo raro, compáralo con los pasos de aquí abajo.
+**Nunca le pases a una IA tus claves de X ni tus archivos de proyecto.** Una IA también se puede equivocar: si te pide algo raro, compáralo con los pasos de esta página.
 
-### Paso a paso
+### Con comandos
 
 **1. Descarga la app:** [⬇ Descargar SnakeHeads (ZIP)](../../archive/refs/heads/main.zip). Después descomprímela: en Windows, clic derecho → **Extraer todo**; en Mac, doble clic.
 
@@ -139,16 +153,16 @@ Cómo leer el mapa: cada flecha va de quien sigue hacia la persona seguida. Las 
 
 ### Cada vez que termines
 
-Guarda tu proyecto, vuelve a la terminal y pulsa `Ctrl+C` (también en Mac). Mientras usas la app, **deja la terminal abierta**: si la cierras, deja de traer perfiles. Si la app no se abre sola, escribe `http://127.0.0.1:5757` en la barra de direcciones del navegador.
+Guarda tu proyecto y cierra la ventana negra, o pulsa `Ctrl+C` en ella (también en Mac). Mientras usas la app, **deja la terminal abierta**: si la cierras, deja de traer perfiles. Si la app no se abre sola, escribe `http://127.0.0.1:5757` en la barra de direcciones del navegador.
 
 ### Si algo no funciona
 
 | Qué ves | Qué hacer |
 | --- | --- |
 | `npm` no se reconoce, o `command not found` | Falta Node.js, o la terminal estaba abierta mientras lo instalabas. Cierra la terminal, abre otra y repite. |
-| “La ejecución de scripts está deshabilitada” (Windows) | Estás en PowerShell. Usa `cmd`, como en el paso 3. |
-| `package.json` no se encuentra, o `ENOENT` | La terminal está en otra carpeta. Repite el paso 3 en la carpeta que contiene `package.json`. |
-| `tsc` o `vite` no se encuentra | Falta preparar la app: escribe `npm install`. |
+| “La ejecución de scripts está deshabilitada” (Windows) | Estás en PowerShell. Usa `cmd`, como en el paso 3 de [Con comandos](#con-comandos), o el doble clic. |
+| `package.json` no se encuentra, o `ENOENT` | La terminal está en otra carpeta. Repite el paso 3 de [Con comandos](#con-comandos) en la carpeta que contiene `package.json`. |
+| `tsc` o `vite` no se encuentra | Falta preparar la app: escribe `npm install`. Si ya lo hiciste, revisa que la ruta de la carpeta no tenga el signo `&`. |
 | “Puede que SnakeHeads ya esté abierto” | Ya hay otra SnakeHeads abierta. Busca su terminal y ciérrala con `Ctrl+C`. |
 | X no acepta las claves | Cópialas otra vez completas, sin espacios. Deben ser la Consumer Key y su Secret, o el Bearer Token en su propia casilla; no el Client ID ni el Access Token. |
 | No quedan créditos | Agrega créditos en [console.x.com](https://console.x.com). |
@@ -159,7 +173,7 @@ Si pides ayuda, copia el mensaje que ves, pero **nunca envíes tus claves**.
 
 ### Para actualizarla
 
-Si la descargaste como ZIP: descárgalo otra vez, descomprímelo en una carpeta nueva y repite `npm install`. Si usas Git (`git clone` la primera vez), basta con `git pull` en la carpeta; repite `npm install` solo si `npm start` dice que falta algo. Tus proyectos son archivos aparte y no cambian.
+Si la descargaste como ZIP: descárgalo otra vez, descomprímelo en una carpeta nueva y ábrela con doble clic, o repite `npm install`. Si usas Git (`git clone` la primera vez), basta con `git pull` en la carpeta; repite `npm install` solo si `npm start` dice que falta algo. Tus proyectos son archivos aparte y no cambian.
 
 ## Responsabilidad
 
@@ -304,7 +318,9 @@ El botón del reloj, junto al gasto de la sesión, muestra lo que ha costado el 
 
 Look by hand at who follows whom on X.
 
-**Not into installing things?** [Download the ZIP](../../archive/refs/heads/main.zip), then copy this into your favorite AI and follow along:
+**The easy way:** [download the ZIP](../../archive/refs/heads/main.zip), unzip it, install [Node.js](https://nodejs.org) (the **LTS** version) and double-click **Abrir SnakeHeads - Windows** or **Abrir SnakeHeads - Mac**. The first time takes a few minutes. If a security warning shows up: on Windows, **More info** → **Run anyway**; on Mac, **System Settings** → **Privacy & Security** → **Open Anyway**. It appears because the file comes from the internet and isn't signed by a company; only go on if you downloaded it from this page.
+
+**Want company?** [Download the ZIP](../../archive/refs/heads/main.zip), then copy this into your favorite AI and follow along:
 
 ```text
 Help me install and open an app called SnakeHeads on my computer. I'm not
@@ -315,10 +331,12 @@ What you need to know:
 - I already downloaded the app's ZIP. First help me unzip it.
 - It needs Node.js, LTS version, 22.12 or later. Check first whether I
   have it. If not, get it only from https://nodejs.org
-- Commands go in a terminal opened in the folder that contains the file
+- The easiest way: double-click "Abrir SnakeHeads - Windows.bat" or
+  "Abrir SnakeHeads - Mac.command" in the folder. If a security warning
+  shows up, tell me what it means and how to go on.
+- If that fails, commands go in a terminal opened in the folder that contains the file
   package.json. On Windows use cmd, not PowerShell.
-- The first time: npm install
-- To open it: npm start
+  The first time: npm install. To open it: npm start
 - It opens in the browser at http://127.0.0.1:5757, and the terminal must
   stay open while I use it. Ctrl+C closes it.
 - If you can read the folder, README.md explains the rest.
@@ -340,7 +358,7 @@ At the end, tell me briefly how to open it again tomorrow.
 
 Never give an AI your X keys or your project files.
 
-**Or step by step:**
+**Or with commands:**
 
 1. [Download the ZIP](../../archive/refs/heads/main.zip) and unzip it.
 2. Install [Node.js](https://nodejs.org): the **LTS** version, 22.12 or later.

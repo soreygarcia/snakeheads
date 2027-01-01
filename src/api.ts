@@ -81,7 +81,7 @@ export function problemText(code: string): string {
     case 'offline':
       return t('Couldn’t reach X. Check your internet connection.', 'No se pudo llegar a X. Revisa tu conexión a internet.');
     case 'local':
-      return t('The app isn’t running on this computer. Start it again with “npm start”.', 'La app no está corriendo en este computador. Ábrela de nuevo con “npm start”.');
+      return t('The app isn’t running on this computer. Open it again with a double click on its file, or with “npm start”.', 'La app no está corriendo en este computador. Ábrela de nuevo con doble clic en su archivo, o con “npm start”.');
     default:
       return t('X gave an answer the app doesn’t understand. Nothing was changed.', 'X dio una respuesta que la app no entiende. No se cambió nada.');
   }

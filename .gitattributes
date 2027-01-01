@@ -1,0 +1,3 @@
+# The double-click files need the line endings of their own system, also inside the ZIP.
+*.bat -text
+*.command text eol=lf

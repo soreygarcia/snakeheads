@@ -319,7 +319,7 @@ export function newProjectDialog(settings: Settings, start: (username: string, s
 
 /** Limits, what this session has used, and the keys. */
 /** One more profile for the open project, by hand. The main one doesn't change. */
-export function addProfileDialog(o: { /** Already written, to confirm or change. */ name: string; usd: number; known: (username: string) => boolean; parse: (text: string) => string | null; add: (username: string) => Promise<string | null> }): void {
+export function addProfileDialog(o: { note: string | null; /** Already written, to confirm or change. */ name: string; usd: number; known: (username: string) => boolean; parse: (text: string) => string | null; add: (username: string) => Promise<string | null> }): void {
   const username = h('input', { class: 'input', type: 'text', placeholder: '@', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', maxlength: '80', value: o.name });
   const cost = h('p', { class: 'cost-line', 'aria-live': 'polite' });
   const error = errorLine();
@@ -336,6 +336,7 @@ export function addProfileDialog(o: { /** Already written, to confirm or change.
       field(t('Profile', 'Perfil'), username, t('Username on X, or a link to the profile', 'Usuario en X, o un enlace al perfil')),
       h('p', { class: 'field-hint' }, t('Your main profile doesn’t change. This one may start loose: get its followers, a few at a time, and see whether they lead to it.', 'Tu perfil principal no cambia. Este puede empezar suelto: trae sus seguidores, de a pocos, y mira si llegan hasta él.')),
       cost,
+      o.note ? h('p', { class: 'field-hint' }, o.note) : null,
       error.el,
     ],
     actions: [
@@ -598,6 +599,29 @@ export function projectDialog(o: { title: string; categories: Category[]; usage:
       },
     ],
     initialFocus: first,
+  });
+}
+
+/** What the example is, and what to try in it. */
+export function exampleDialog(): void {
+  const li = (name: string, text: string) => h('li', {}, h('strong', {}, name), ' ', text);
+  showDialog({
+    title: t('A very silly example', 'Un ejemplo muy absurdo'),
+    body: [
+      h('p', {}, t('Climate influencers that don’t exist: a penguin with 4,000 paper fans, a cloud that hates getting wet, and their followers. Every button works, but nothing is asked to X and nothing is charged.', 'Influencers del clima que no existen: un pingüino con 4.000 abanicos, una nube que odia mojarse y sus seguidores. Todos los botones funcionan, pero no se consulta nada a X ni se cobra nada.')),
+      h('h3', { class: 'section-label' }, t('Some things to try', 'Algunas cosas para probar')),
+      h(
+        'ul',
+        { class: 'about-points' },
+        li(t('Followers and Following,', 'Seguidores y Seguidos,'), t('above the map, show each side of the one in the middle.', 'arriba del mapa, muestran cada lado del que está en el centro.')),
+        li(t('The glowing ones', 'Los que brillan'), t('are suggestions: open one to read why.', 'son sugerencias: abre uno para leer por qué.')),
+        li(t('Highlighted', 'Destacados'), t('has a polar bear who is loose. Open him, get his followers, and see who joins him to the penguin.', 'tiene un oso polar suelto. Ábrelo, trae sus seguidores y mira quién lo une con el pingüino.')),
+        li(t('The @names in a biography', 'Los @nombres de una biografía'), t('take you there, or offer to add them.', 'te llevan a esa cuenta, o te ofrecen agregarla.')),
+        li(t('Reposts…', 'Reposts…'), t('shows who reposted something, in a view of its own.', 'muestra quiénes repostearon algo, en su propia vista.')),
+        li(t('Patterns', 'Patrones'), t('puts the same people in other ways. Look for the fourteen unique snowflakes.', 'pone a los mismos de otras formas. Busca a los catorce copos únicos.')),
+      ),
+    ],
+    actions: [{ label: t('Look around', 'Explorar'), primary: true }],
   });
 }
 

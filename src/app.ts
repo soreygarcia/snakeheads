@@ -11,7 +11,9 @@ import { overviewLayout } from './graph/overview';
 import { GraphRenderer, leanText } from './graph/renderer';
 import { getLang, setLang, t } from './i18n';
 import { detailsFor, swatch } from './ui/details';
-import { aboutDialog, addProfileDialog, noteDialog, confirmDialog, keysDialog, keysGuide, limitsDialog, newProjectDialog, notice, passwordDialog, peopleNotice, projectDialog, saveDialog, type SaveChoice } from './ui/dialogs';
+import { aboutDialog, exampleDialog, addProfileDialog, noteDialog, confirmDialog, keysDialog, keysGuide, limitsDialog, newProjectDialog, notice, passwordDialog, peopleNotice, projectDialog, saveDialog, type SaveChoice } from './ui/dialogs';
+import { drawPictures, exampleProject } from './example/project';
+import { EXAMPLE_NAME, exampleAnswer, NEW_PROFILE, POSTS, postLink } from './example/world';
 import { h, isTyping, setPortal } from './ui/dom';
 import { installDropzone } from './ui/dropzone';
 import { adviceFor, allAdvice, markSeen, suggestedIds } from './data/advice';
@@ -49,8 +51,26 @@ export class App {
 
   // The session: only ever in memory.
   private keys: Credentials | null = null;
-  private bearer: string | null = null;
-  private readonly gate = new Gate();
+  private token: string | null = null;
+  private readonly realGate = new Gate();
+  /** The example has a pretend count of its own. */
+  private exampleGate = new Gate();
+  private get gate(): Gate {
+    return this.project?.example ? this.exampleGate : this.realGate;
+  }
+  /** What goes with each request. The example needs none, and never gets the real one. */
+  private get bearer(): string | null {
+    return this.project?.example ? 'example' : this.token;
+  }
+  private set bearer(value: string | null) {
+    this.token = value;
+  }
+  private get longestName(): number {
+    return this.project?.example ? EXAMPLE_NAME : 15;
+  }
+  private exampleNote(): string | null {
+    return this.project?.example ? t('This is the example: nothing is asked to X and nothing is charged.', 'Es el ejemplo: no se consulta a X ni se cobra nada.') : null;
+  }
   private pauseTimer = 0;
 
   // The project has unsaved changes when `rev` isn't the one last saved or opened.
@@ -185,6 +205,7 @@ export class App {
         h('h1', {}, 'SnakeHeads'),
         h('p', { class: 'welcome-lead' }, t('Look at who follows whom on X, by hand, one click at a time.', 'Mira quién sigue a quién en X, a mano, un clic a la vez.')),
         h('div', { class: 'welcome-actions' }, h('button', { class: 'btn primary large', type: 'button', onclick: () => void this.newProject() }, icon('newMap'), t('New project', 'Proyecto nuevo')), h('button', { class: 'btn large', type: 'button', onclick: () => void this.chooseFile() }, icon('open'), t('Open file', 'Abrir archivo'))),
+        h('button', { class: 'link-btn example-btn', type: 'button', onclick: () => void this.openExample() }, t('See a silly example, with no keys and no cost', 'Ver un ejemplo absurdo, sin claves y sin costo')),
         h('p', { class: 'welcome-note' }, t('You need the keys of your own X app. Nothing is stored here: you choose where to save.', 'Necesitas las claves de tu propia app de X. Aquí no se guarda nada: tú eliges dónde guardar.')),
         notice('info', t(
           'Each person uses their own X keys and answers for how they use this tool. X’s rules restrict investigating its users and identifying bots without its written permission: breaking them can get your account suspended.',
@@ -318,6 +339,12 @@ export class App {
       (id) => this.focus(id),
       this.root,
     );
+    // Nobody in the example has a page on X.
+    this.root.addEventListener('click', (e) => {
+      if (!this.project?.example || !(e.target as Element).closest?.('a[href^="https://x.com/"]')) return;
+      e.preventDefault();
+      toast(t('In the example these accounts don’t exist. With real ones, this opens x.com.', 'En el ejemplo estas cuentas no existen. Con las reales, esto abre x.com.'));
+    }, { signal: this.abort.signal });
     installDropzone(this.root, (file) => void this.openFile(file), this.abort.signal);
     this.layout = null;
     this.renderer.setPhotos(this.photos);
@@ -494,6 +521,7 @@ export class App {
           this.draw(true);
           this.detailsEl.querySelector<HTMLElement>('.posts-toggle')?.focus({ preventScroll: true });
         },
+        longest: this.longestName,
         find: (username) => findByUsername(this.project!, username),
         onMention: (username) => {
           const had = this.project && findByUsername(this.project, username);
@@ -687,11 +715,11 @@ export class App {
     this.undoButton.disabled = !this.undoStack.length;
     this.redoButton.disabled = !this.redoStack.length;
     const { profiles, spentUsd } = this.gate;
-    const label = t('Limits and connection', 'Límites y conexión');
+    const label = project.example ? t('Invented example: pretend spending. Limits', 'Ejemplo inventado: gasto de mentira. Límites') : t('Limits and connection', 'Límites y conexión');
     this.sessionEl.title = label;
     this.sessionEl.replaceChildren(
-      swatch(this.bearer ? '#2f9e44' : '#868e96'),
-      h('span', {}, profiles === 1 ? t('1 profile', '1 perfil') : t(`${profiles} profiles`, `${profiles} perfiles`), ' · ', h('b', {}, `~${formatUsd(spentUsd)}`), h('span', { class: 'session-cap' }, t(` of ${formatUsd(project.settings.capUsd)}`, ` de ${formatUsd(project.settings.capUsd)}`))),
+      swatch(project.example ? '#7048e8' : this.bearer ? '#2f9e44' : '#868e96'),
+      h('span', {}, project.example ? h('b', {}, t('Example', 'Ejemplo'), ' · ') : null, profiles === 1 ? t('1 profile', '1 perfil') : t(`${profiles} profiles`, `${profiles} perfiles`), ' · ', h('b', {}, `~${formatUsd(spentUsd)}`), h('span', { class: 'session-cap' }, t(` of ${formatUsd(project.settings.capUsd)}`, ` de ${formatUsd(project.settings.capUsd)}`))),
     );
     this.sessionEl.setAttribute('aria-label', `${label}. ${this.sessionUsed()}`);
   }
@@ -820,17 +848,23 @@ export class App {
 
   /** One request, sent only from here and only after a click. */
   private async request(endpoint: Endpoint, question: Question, most: number, settings = this.project?.settings ?? cleanSettings(undefined)): Promise<Answer> {
-    this.gate.begin(endpoint, most, settings);
+    // The same one to the end, whatever gets opened meanwhile.
+    const gate = this.gate;
+    const example = this.project?.example;
+    gate.begin(endpoint, most, settings);
     if (this.project) this.drawDetails();
     let answer: Answer = { ok: false, code: 'unknown' };
     try {
-      answer = await askX(question);
+      if (example) {
+        await new Promise((done) => window.setTimeout(done, 350));
+        answer = exampleAnswer(question, example);
+      } else answer = await askX(question);
     } finally {
       const returned = answer.ok ? (answer.users?.length ?? 0) : answer.code === 'timeout' ? most : 0;
       const tooMany = !answer.ok && answer.code === 'too-many';
-      this.gate.finish(endpoint, returned, settings, answer.limit || tooMany ? { remaining: answer.limit?.remaining ?? null, resetAt: answer.limit?.resetAt ?? null, tooMany } : undefined);
+      gate.finish(endpoint, returned, settings, answer.limit || tooMany ? { remaining: answer.limit?.remaining ?? null, resetAt: answer.limit?.resetAt ?? null, tooMany } : undefined);
       // X no longer accepts this access: the next click asks to connect again.
-      if (!answer.ok && answer.code === 'bad-credentials' && endpoint !== 'connect') {
+      if (!answer.ok && answer.code === 'bad-credentials' && endpoint !== 'connect' && !example) {
         this.bearer = null;
         if (this.keys && 'bearer' in this.keys) this.keys = null;
       }
@@ -917,8 +951,20 @@ export class App {
     return keysDialog(this.project?.settings ?? cleanSettings(undefined), attempt);
   }
 
+  private async openExample(): Promise<void> {
+    if (!(await this.mayLeave())) return;
+    this.exampleGate = new Gate();
+    this.view = 'map';
+    this.showMap();
+    this.setProject(exampleProject(getLang()), 'saved');
+    exampleDialog();
+  }
+
   private async newProject(): Promise<void> {
-    if (!(await this.mayLeave()) || !(await this.connect())) return;
+    if (!(await this.mayLeave())) return;
+    // A real project can't start from the example, nor share anything with it.
+    if (this.project?.example) this.setProject(null, null);
+    if (!(await this.connect())) return;
     newProjectDialog(
       cleanSettings(this.project?.settings),
       async (username, settings) => {
@@ -976,6 +1022,7 @@ export class App {
         : page.state === 'more' ? t(`More accounts @${p.username} follows`, `Más cuentas que sigue @${p.username}`) : t(`Accounts @${p.username} follows`, `Cuentas que sigue @${p.username}`),
       message: [
         ...(last ? [t(`You last asked for ${side === 'followers' ? 'its followers' : 'who it follows'} on ${formatDateTime(last)}. This brings the next ones: it doesn’t repeat those.`, `Consultaste ${side === 'followers' ? 'sus seguidores' : 'a quién sigue'} por última vez el ${formatDateTime(last)}. Esto trae los siguientes: no repite esos.`)] : []),
+        ...(this.exampleNote() ? [this.exampleNote()] : []),
         h('span', {}, t('This asks X for up to ', 'Esto le pide a X hasta '), h('strong', {}, t(`${max} profiles`, `${max} perfiles`)), t(', about ', ', cerca de '), h('strong', {}, formatUsd(usd)), t(' at most.', ' como máximo.')),
         t(`The session would reach about ${formatUsd(this.gate.spentUsd + usd)} of ${formatUsd(project.settings.capUsd)}.`, `La sesión llegaría a cerca de ${formatUsd(this.gate.spentUsd + usd)} de ${formatUsd(project.settings.capUsd)}.`),
       ],
@@ -1023,10 +1070,11 @@ export class App {
     const project = this.project;
     if (!project) return;
     addProfileDialog({
-      name,
+      name: name || (project.example && !findByUsername(project, NEW_PROFILE) ? `@${NEW_PROFILE}` : ''),
+      note: this.exampleNote(),
       usd: project.settings.pricePerProfile,
       known: (username) => !!this.project && !!findByUsername(this.project, username),
-      parse: parseUsername,
+      parse: (text) => parseUsername(text, this.longestName),
       add: async (username) => {
         if (this.project?.head !== project.head) return null;
         const had = findByUsername(this.project, username);
@@ -1075,7 +1123,7 @@ export class App {
       others: project.profiles.filter((x) => x.id !== id).map((x) => x.username).sort((a, b) => a.localeCompare(b)),
       add: (text, direction) => {
         if (!this.project) return null;
-        const name = parseUsername(text);
+        const name = parseUsername(text, this.longestName);
         if (!name) return t('Enter a username like @name.', 'Escribe un usuario como @nombre.');
         const q = findByUsername(this.project, name);
         if (!q) return t(`@${name} isn’t in your project. Add it first with “Profile…”, above the map (1 profile).`, `@${name} no está en tu proyecto. Agrégalo antes con “Perfil…”, arriba del mapa (1 perfil).`);
@@ -1096,7 +1144,11 @@ export class App {
     const project = this.project;
     if (!project) return;
     const max = project.settings.perClick;
+    const other = project.example && Object.keys(POSTS).find((id) => !project.posts.some((x) => x.id === id));
     postsDialog({
+      link: other ? postLink(other) : '',
+      longest: this.longestName,
+      note: this.exampleNote(),
       posts: project.posts,
       graph: new GraphIndex(project),
       max,
@@ -1124,6 +1176,7 @@ export class App {
     const ok = await confirmDialog({
       title: had ? t('More people who reposted it', 'Más personas que lo repostearon') : t('Who reposted this post', 'Quiénes repostearon este tuit'),
       message: [
+        ...(this.exampleNote() ? [this.exampleNote()] : []),
         h('span', {}, t('This asks X for up to ', 'Esto le pide a X hasta '), h('strong', {}, t(`${max} profiles`, `${max} perfiles`)), t(', about ', ', cerca de '), h('strong', {}, formatUsd(usd)), t(' at most.', ' como máximo.')),
         t('X chooses who comes. If someone you already have is among them, X may charge for them again; on the map they aren’t repeated.', 'X decide quiénes vienen. Si entre ellos hay alguien que ya tienes, X puede volver a cobrarlo; en el mapa no se repite.'),
         t(`The session would reach about ${formatUsd(this.gate.spentUsd + usd)} of ${formatUsd(project.settings.capUsd)}.`, `La sesión llegaría a cerca de ${formatUsd(this.gate.spentUsd + usd)} de ${formatUsd(project.settings.capUsd)}.`),
@@ -1160,7 +1213,7 @@ export class App {
     const project = this.project;
     const p = project?.profiles.find((x) => x.id === id);
     if (!project || !p || !(await this.connect())) return;
-    const ok = await confirmDialog({ title: t(`Update @${p.username}`, `Actualizar @${p.username}`), message: [t(`You already have its data from ${formatDateTime(p.fetchedAt)} (${formatRelative(new Date(p.fetchedAt))}).`, `Ya tienes sus datos del ${formatDateTime(p.fetchedAt)} (${formatRelative(new Date(p.fetchedAt))}).`), t(`Updating asks X for 1 profile, about ${formatUsd(project.settings.pricePerProfile)}. Your notes and categories don’t change.`, `Actualizar le pide a X 1 perfil, cerca de ${formatUsd(project.settings.pricePerProfile)}. Tus notas y categorías no cambian.`)], confirmLabel: t('Update', 'Actualizar') });
+    const ok = await confirmDialog({ title: t(`Update @${p.username}`, `Actualizar @${p.username}`), message: [...(this.exampleNote() ? [this.exampleNote()] : []), t(`You already have its data from ${formatDateTime(p.fetchedAt)} (${formatRelative(new Date(p.fetchedAt))}).`, `Ya tienes sus datos del ${formatDateTime(p.fetchedAt)} (${formatRelative(new Date(p.fetchedAt))}).`), t(`Updating asks X for 1 profile, about ${formatUsd(project.settings.pricePerProfile)}. Your notes and categories don’t change.`, `Actualizar le pide a X 1 perfil, cerca de ${formatUsd(project.settings.pricePerProfile)}. Tus notas y categorías no cambian.`)], confirmLabel: t('Update', 'Actualizar') });
     if (!ok || !this.bearer || this.project !== project) return;
     const refusal = await this.ready('user', 1, project.settings);
     if (this.project !== project || !this.bearer) return;
@@ -1193,7 +1246,7 @@ export class App {
       settings: this.project.settings,
       used: this.sessionUsed(),
       connected: !!this.bearer,
-      hasKeys: !!(this.keys || this.bearer),
+      hasKeys: !this.project.example && !!(this.keys || this.bearer),
       onSave: (settings) => {
         if (!this.project) return;
         this.project.settings = settings;
@@ -1222,7 +1275,7 @@ export class App {
       !this.isDirty ||
       confirmDialog({
         title: t('Leave without saving?', '¿Salir sin guardar?'),
-        message: [t('This project has changes you haven’t saved. If you go on, they’re lost, and getting those profiles again would cost you again.', 'Este proyecto tiene cambios sin guardar. Si sigues, se pierden, y volver a traer esos perfiles te costaría otra vez.')],
+        message: [this.project?.example ? t('The example goes back to how it was. Save it if you want to keep your changes.', 'El ejemplo vuelve a como estaba. Guárdalo si quieres conservar tus cambios.') : t('This project has changes you haven’t saved. If you go on, they’re lost, and getting those profiles again would cost you again.', 'Este proyecto tiene cambios sin guardar. Si sigues, se pierden, y volver a traer esos perfiles te costaría otra vez.')],
         confirmLabel: t('Leave without saving', 'Salir sin guardar'),
         cancelLabel: t('Stay', 'Quedarme'),
         danger: true,
@@ -1262,9 +1315,13 @@ export class App {
       if (!project) return;
       if (!project.profiles.length) throw new FileError('damaged');
       this.keys = this.bearer = null;
+      if (project.example) {
+        drawPictures(project);
+        this.exampleGate = new Gate();
+      }
       this.setProject(project, 'saved');
       this.waitForPause();
-      if (!box) return;
+      if (!box || project.example) return;
       const keys = box;
       const unlock = async (value: string) => {
         const found = await decryptCredentials(keys, value).catch(() => null);
@@ -1292,7 +1349,7 @@ export class App {
 
   private save(): void {
     if (!this.project) return;
-    saveDialog({ hasKeys: !!this.keys, save: (choice) => this.write(choice) });
+    saveDialog({ hasKeys: !this.project.example && !!this.keys, save: (choice) => this.write(choice) });
   }
 
   /** Returns null when saved, '' when cancelled, or a problem in words. */

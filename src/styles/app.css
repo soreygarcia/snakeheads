@@ -3992,3 +3992,8 @@ body.has-map .toasts {
   content: ' +';
   font-weight: 600;
 }
+
+.example-btn {
+  margin-top: 18px;
+  font-size: 14px;
+}

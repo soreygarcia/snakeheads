@@ -24,6 +24,8 @@ export interface DetailsHost {
   onPosts(on: boolean): void;
   onPeople(id: string, side: Side): void;
   /** The profile with that username, when it's already in the project. */
+  /** Longest username there can be. */
+  longest: number;
   find(username: string): Profile | undefined;
   /** Go to an account named in a biography, or offer to add it. */
   onMention(username: string): void;
@@ -214,7 +216,7 @@ function adviceBox(p: Profile, graph: GraphIndex, host: DetailsHost): HTMLElemen
 /** The rest of what X said. Links are only text: opening an unknown one is the person's decision. */
 /** The biography, where each account it names leads to it: free when it's already here, asking first when it isn't. */
 function bioWithLinks(p: Profile, host: DetailsHost): Child[] {
-  return splitMentions(p.bio.trim()).map(({ text, username }) => {
+  return splitMentions(p.bio.trim(), host.longest).map(({ text, username }) => {
     if (!username || username.toLowerCase() === p.username.toLowerCase()) return text;
     const had = !!host.find(username);
     return h('button', { class: `mention${had ? '' : ' new'}`, type: 'button', title: had ? t('Already in your project: go to it, at no cost', 'Ya está en tu proyecto: ir a él, sin costo') : t('Not in your project yet. Add it: it tells you the cost and asks first', 'Aún no está en tu proyecto. Agregarlo: te dice el costo y pregunta antes'), onclick: () => host.onMention(username) }, text);

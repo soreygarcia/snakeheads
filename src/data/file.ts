@@ -1,5 +1,5 @@
 import { isBox, seal, unseal, type Box } from './crypto';
-import { cleanSettings, followKey, FORMAT, FORMAT_ENCRYPTED, FORMAT_VERSION, type Extra, type Follow, type FollowerPage, type Past, type Post, type Profile, type Project } from './model';
+import { cleanSettings, followKey, FORMAT, FORMAT_ENCRYPTED, FORMAT_VERSION, type Example, type Extra, type Follow, type FollowerPage, type Past, type Post, type Profile, type Project } from './model';
 
 /** The person's own X app keys (Consumer Key and Consumer Key Secret). */
 /** The app's two keys or, when X gives an app no such keys, its Bearer Token. */
@@ -29,6 +29,7 @@ function plainObject(project: Project) {
     format: FORMAT,
     version: FORMAT_VERSION,
     savedAt: new Date().toISOString(),
+    ...(project.example ? { example: project.example } : {}),
     title: project.title,
     head: project.head,
     settings: project.settings,
@@ -118,6 +119,13 @@ function readPage(v: unknown): FollowerPage {
   return page.state === 'done' ? { state: 'done' } : page.state === 'more' && /^[A-Za-z0-9]+$/.test(token) ? { state: 'more', token } : { state: 'none' };
 }
 
+/** Anything that says it is an example stays one, so its invented ids are never asked to X. */
+function readExample(v: unknown): { example?: Example } {
+  if (v === undefined) return {};
+  const x = isRecord(v) ? v : {};
+  return { example: { at: date(x.at) ?? new Date(0).toISOString(), lang: x.lang === 'es' ? 'es' : 'en' } };
+}
+
 /** Keeps only what has the right shape: files can come from other people. */
 function readProject(raw: Record<string, unknown>): Project {
   if (!Array.isArray(raw.profiles)) throw new FileError('damaged');
@@ -180,6 +188,7 @@ function readProject(raw: Record<string, unknown>): Project {
   }
   const head = str(raw.head, 30);
   return {
+    ...readExample(raw.example),
     title: str(raw.title, 200),
     head: profiles.has(head) ? head : (profiles.keys().next().value ?? null),
     settings: cleanSettings(isRecord(raw.settings) ? raw.settings : undefined),

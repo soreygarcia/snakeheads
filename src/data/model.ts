@@ -123,7 +123,15 @@ export interface Settings {
   pricePerProfile: number;
 }
 
+/** Marks the invented example: its requests are answered by the app itself, never by X. */
+export interface Example {
+  /** When it was opened. */
+  at: string;
+  lang: 'en' | 'es';
+}
+
 export interface Project {
+  example?: Example;
   title: string;
   /** Id of the profile the project started from. */
   head: string | null;

@@ -81,8 +81,8 @@ export function postPanel(node: GraphNode, graph: GraphIndex, host: PostHost): H
 }
 
 /** The posts of the project, and a place to paste the link of another one. */
-export function postsDialog(o: { posts: Post[]; graph: GraphIndex; max: number; usd: number; onOpen: (post: Post) => void; onAsk: (target: Pick<Post, 'id' | 'author'>) => void }): void {
-  const link = h('input', { class: 'input', type: 'text', placeholder: 'https://x.com/…/status/…', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', maxlength: '300' });
+export function postsDialog(o: { /** Already written, to confirm or change. */ link: string; longest: number; note: string | null; posts: Post[]; graph: GraphIndex; max: number; usd: number; onOpen: (post: Post) => void; onAsk: (target: Pick<Post, 'id' | 'author'>) => void }): void {
+  const link = h('input', { class: 'input', type: 'text', placeholder: 'https://x.com/…/status/…', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', maxlength: '300', value: o.link });
   const error = errorLine();
   const dialog = showDialog({
     title: t('Who reposted a post', 'Quiénes repostearon un tuit'),
@@ -90,6 +90,7 @@ export function postsDialog(o: { posts: Post[]; graph: GraphIndex; max: number; 
     body: [
       field(t('Link to the post', 'Enlace del tuit'), link, t('On X: Share → Copy link.', 'En X: Compartir → Copiar enlace.')),
       h('p', { class: 'cost-line' }, t(`Up to ${o.max} people per click · about ${formatUsd(o.usd)} at most. It asks you first.`, `Hasta ${o.max} personas por clic · cerca de ${formatUsd(o.usd)} como máximo. Te pregunta antes.`)),
+      o.note ? h('p', { class: 'field-hint' }, o.note) : null,
       h('p', { class: 'field-hint' }, t('Only reposts: X doesn’t share who liked a post with this kind of access.', 'Solo reposts: con este tipo de acceso, X no comparte quién dio like.')),
       o.posts.length
         ? h('div', {}, h('h3', { class: 'section-label' }, t('Already in this project', 'Ya están en este proyecto')), h('ul', { class: 'post-list' }, ...o.posts.map((post) => h('li', {}, h('button', { class: 'link-btn', type: 'button', onclick: () => {
@@ -106,7 +107,7 @@ export function postsDialog(o: { posts: Post[]; graph: GraphIndex; max: number; 
         primary: true,
         onClick: () => {
           error.clear();
-          const target = parsePostLink(link.value);
+          const target = parsePostLink(link.value, o.longest);
           if (!target) return error.show(t('Paste the whole link: x.com/name/status/number.', 'Pega el enlace completo: x.com/nombre/status/número.'), link);
           o.onAsk(target);
         },

@@ -1,72 +1,76 @@
 # SnakeHeads
 
-Mira a mano quién sigue a quién en X: un perfil, unos pocos seguidores por clic, y tus propias categorías y notas. La app solo muestra. No da puntajes ni dice quién es un bot.
+Mira a mano quién sigue a quién en X, en un mapa fácil de recorrer.
 
-*See by hand who follows whom on X: one profile, a few followers per click, and your own categories and notes. It only shows. It gives no scores and never says who is a bot. English instructions are [below](#english).*
+*[English below](#english)*
 
-> **Antes de usarla.** Son perfiles de personas reales y una sospecha no es una prueba. Cada persona usa sus propias claves de X y responde por el uso que le dé. Las [reglas de X](https://docs.x.com/developer-terms/policy) restringen investigar a sus usuarios e identificar bots sin su permiso escrito.
+## Descárgala y úsala
 
-## Guía paso a paso (sin experiencia previa)
+No necesitas saber programar. Solo toma unos minutos la primera vez.
 
-No necesitas saber programar. La primera vez toma unos minutos; después es abrir y usar.
+**1. Descarga la app:** [⬇ Descargar SnakeHeads (ZIP)](../../archive/refs/heads/main.zip). Después descomprímela: en Windows, clic derecho → **Extraer todo**; en Mac, doble clic.
 
-### Lo que necesitas
+**2. Instala Node.js**, el programa que la hace funcionar. Entra a [nodejs.org](https://nodejs.org), descarga la versión que dice **LTS** (22.12 o más nueva) y acepta todo como viene.
 
-- Un computador con Windows, Mac o Linux, e internet.
-- Una cuenta de desarrollador de X, con tu propia app y créditos. **X cobra por cada perfil que traes** (cerca de 0,01 USD). Entra a [console.x.com](https://console.x.com) y pon ahí un límite de gasto antes de empezar.
-- Las claves de tu app de X. Son como una contraseña: no las compartas ni las pegues en un chat.
+**3. Abre una terminal en la carpeta.** Es una ventana para escribir órdenes. Primero abre la carpeta que descomprimiste, hasta ver un archivo llamado `package.json`.
+- **Windows:** haz clic en la barra de arriba, donde aparece la ruta, escribe `cmd` y pulsa Enter.
+- **Mac:** abre la app **Terminal**, escribe `cd` y un espacio, arrastra la carpeta a esa ventana y pulsa Enter.
 
-### Cómo conseguir tus claves de X
-
-Estos pasos también están en la pantalla de inicio de la app.
-
-1. Entra a [console.x.com](https://console.x.com) con tu cuenta de X y acepta su acuerdo. Cuenta con la verdad para qué la vas a usar.
-2. Pulsa **New App** o **Create App** y escribe su nombre, descripción y uso. **¿Ya tienes una antigua?** No crees otra: ábrela en **Apps**, entra a **Keys and tokens** y regenera las claves. Las anteriores dejan de servir.
-3. Copia la **API Key** y su **Secret**: son la Consumer Key y su Secret. Si X solo te da un **Bearer Token**, también sirve. X las muestra una sola vez: guárdalas en un gestor de contraseñas.
-4. Compra pocos créditos y pon un límite de gasto (**Spending limit**). Deja apagada la recarga automática (**Auto-recharge**) si no quieres cobros automáticos.
-
-X puede cambiar sus pantallas; esta es su [guía oficial](https://docs.x.com/x-api/getting-started/getting-access).
-
-### Solo la primera vez
-
-**1. Instala Node.js.** Es el programa que hace funcionar la app.
-Entra a [nodejs.org](https://nodejs.org), descarga la versión que dice **LTS**, ábrela y acepta todo como viene.
-
-**2. Descarga SnakeHeads.**
-En la página de este repositorio pulsa el botón verde **Code** y luego **Download ZIP**.
-
-**3. Descomprime el archivo.**
-- Windows: clic derecho sobre el archivo → **Extraer todo**.
-- Mac: doble clic sobre el archivo.
-
-Guarda la carpeta en un lugar que recuerdes, como Documentos. Ábrela hasta ver un archivo llamado `package.json`: esa es la carpeta correcta.
-
-**4. Abre una terminal en esa carpeta.** Es una ventana donde se escriben órdenes.
-- Windows: con la carpeta abierta, haz clic en la barra de arriba donde aparece la ruta, escribe `cmd` y pulsa Enter.
-- Mac: abre la app **Terminal**, escribe `cd` y un espacio, arrastra la carpeta a esa ventana y pulsa Enter.
-
-**5. Prepara la app.** Escribe esto y pulsa Enter:
+**4. Escribe esto y pulsa Enter.** Solo la primera vez; espera a que termine:
 
 ```
 npm install
 ```
 
-Espera a que termine, hasta que puedas volver a escribir.
+**5. Abre la app.** Las próximas veces solo repites el paso 3 y este:
 
-### Cada vez que quieras usarla
+```
+npm start
+```
 
-1. Abre una terminal en la carpeta, como en el paso 4.
-2. Escribe esto y pulsa Enter:
+Se abre sola en tu navegador. Pulsa **ES** arriba para verla en español, y luego **Ver un ejemplo absurdo** para conocerla **sin claves y sin pagar nada**.
 
-   ```
-   npm start
-   ```
+¿El enlace del ZIP no abre? Usa el botón verde **Code** → **Download ZIP**. ¿Otro problema? Mira [Si algo no funciona](#si-algo-no-funciona).
 
-3. La app se abre sola en tu navegador. Si no se abre, escribe `http://127.0.0.1:5757` en la barra de direcciones.
-4. **Deja la terminal abierta** mientras la usas: si la cierras, la app deja de traer perfiles.
-5. Para terminar, guarda tu proyecto, vuelve a la terminal y pulsa `Ctrl+C` (también en Mac).
+## Qué puedes ver
 
-### Tu primer proyecto
+Sirve, por ejemplo, para entender cómo se conectan entre sí los **influencers que hablan de cambio climático**: a quién siguen, quién los sigue a la vez y qué tienen en común.
+
+![El mapa: un pingüino con 4.000 abanicos en el centro y sus seguidores alrededor](docs/mapa.webp)
+
+*Las imágenes son del ejemplo que trae la app. Nadie ahí existe: ni el pingüino, ni la nube que odia mojarse.*
+
+| | |
+| --- | --- |
+| **A quién sigue y quién lo sigue.** Cada lado con su color, o uno solo a la vez.<br>![Solo las cuentas que sigue el pingüino](docs/seguidos.webp) | **Por qué alguien llama la atención.** Siempre con la razón; tú decides.<br>![Sugerencia sobre el gato del termostato, que cambió de usuario](docs/sugerencia.webp) |
+| **Quiénes se parecen, aunque no se sigan.** Mismo enlace, biografía, lugar o día de creación.<br>![Mapa de parecidos, con un grupo de copos de nieve idénticos](docs/parecidos.webp) | **En qué orden llegaron y cuándo nacieron.** Varias cuentas nuevas seguidas se notan enseguida.<br>![Seguidores en orden de llegada](docs/llegada.webp) |
+
+**Tus destacados, lado a lado**, con cómo se unen y una ficha de cada uno:
+
+![El oso polar en chancletas, todavía suelto, y los demás destacados](docs/destacados.webp)
+
+### El ejemplo
+
+En la pantalla de inicio, pulsa **Ver un ejemplo absurdo**. Trae influencers del clima totalmente inventados y todos los botones funcionan: traer seguidores y seguidos, agregar perfiles, reposts, patrones, categorías y guardar. No necesita claves, no consulta a X y no cuesta nada; el gasto que muestra es de mentira. Sus usuarios tienen más letras de las que X permite, para que no coincidan con nadie real.
+
+## Úsala con perfiles reales
+
+> **Antes de empezar.** Son perfiles de personas reales y una sospecha no es una prueba. La app solo muestra: no da puntajes ni dice quién es un bot. Cada persona usa sus propias claves de X y responde por el uso que le dé. Las [reglas de X](https://docs.x.com/developer-terms/policy) restringen investigar a sus usuarios e identificar bots sin su permiso escrito.
+
+Necesitas una cuenta de desarrollador de X, con tu propia app y créditos. **X cobra por cada perfil que traes** (cerca de 0,01 USD). La app siempre te dice el costo y te pregunta antes.
+
+### 1. Consigue tus claves de X
+
+Estos pasos también están en la pantalla de inicio de la app.
+
+1. Entra a [console.x.com](https://console.x.com) con tu cuenta de X y acepta su acuerdo. Cuenta con la verdad para qué la vas a usar.
+2. Pulsa **New App** o **Create App** y escribe su nombre, descripción y uso. **¿Ya tienes una antigua?** No crees otra: ábrela en **Apps**, entra a **Keys and tokens** y regenera las claves. Las anteriores dejan de servir.
+3. Copia la **API Key** y su **Secret**: son la Consumer Key y su Secret. Si X solo te da un **Bearer Token**, también sirve. X las muestra una sola vez: guárdalas en un gestor de contraseñas, y no las compartas ni las pegues en un chat.
+4. Compra pocos créditos y pon un límite de gasto (**Spending limit**). Deja apagada la recarga automática (**Auto-recharge**) si no quieres cobros automáticos.
+
+X puede cambiar sus pantallas; esta es su [guía oficial](https://docs.x.com/x-api/getting-started/getting-access).
+
+### 2. Empieza tu primer proyecto
 
 1. Pulsa **ES** arriba para verla en español.
 2. Pulsa **Proyecto nuevo**, escribe tus dos claves y pulsa **Conectar**.
@@ -77,13 +81,17 @@ Espera a que termine, hasta que puedas volver a escribir.
 
 Cómo leer el mapa: cada flecha va de quien sigue hacia la persona seguida. Las líneas azules son seguidores del perfil del centro; las rosadas, cuentas que él sigue; las grises con dos flechas, quienes se siguen mutuamente. Las líneas naranjas son seguidores que también están conectados entre sí. Eso no prueba nada por sí solo.
 
+### Cada vez que termines
+
+Guarda tu proyecto, vuelve a la terminal y pulsa `Ctrl+C` (también en Mac). Mientras usas la app, **deja la terminal abierta**: si la cierras, deja de traer perfiles. Si la app no se abre sola, escribe `http://127.0.0.1:5757` en la barra de direcciones del navegador.
+
 ### Si algo no funciona
 
 | Qué ves | Qué hacer |
 | --- | --- |
 | `npm` no se reconoce, o `command not found` | Falta Node.js, o la terminal estaba abierta mientras lo instalabas. Cierra la terminal, abre otra y repite. |
-| “La ejecución de scripts está deshabilitada” (Windows) | Estás en PowerShell. Usa `cmd`, como en el paso 4. |
-| `package.json` no se encuentra, o `ENOENT` | La terminal está en otra carpeta. Repite el paso 4 en la carpeta que contiene `package.json`. |
+| “La ejecución de scripts está deshabilitada” (Windows) | Estás en PowerShell. Usa `cmd`, como en el paso 3. |
+| `package.json` no se encuentra, o `ENOENT` | La terminal está en otra carpeta. Repite el paso 3 en la carpeta que contiene `package.json`. |
 | `tsc` o `vite` no se encuentra | Falta preparar la app: escribe `npm install`. |
 | “Puede que SnakeHeads ya esté abierto” | Ya hay otra SnakeHeads abierta. Busca su terminal y ciérrala con `Ctrl+C`. |
 | X no acepta las claves | Cópialas otra vez completas, sin espacios. Deben ser la Consumer Key y su Secret, o el Bearer Token en su propia casilla; no el Client ID ni el Access Token. |
@@ -96,6 +104,8 @@ Si pides ayuda, copia el mensaje que ves, pero **nunca envíes tus claves**.
 ### Para actualizarla
 
 Si la descargaste como ZIP: descárgalo otra vez, descomprímelo en una carpeta nueva y repite `npm install`. Si usas Git (`git clone` la primera vez), basta con `git pull` en la carpeta; repite `npm install` solo si `npm start` dice que falta algo. Tus proyectos son archivos aparte y no cambian.
+
+## Qué hace cada cosa
 
 ### Colores por seguidos y seguidores
 
@@ -165,14 +175,6 @@ Los filtros están en dos menús. **Todas las cuentas** deja ver solo los seguid
 
 Arrastra sobre un gráfico para elegir un grupo (con Shift agregas más). El grupo sigue elegido en los otros gráficos y puedes ponerle categorías tuyas. La lista de abajo se ordena al pulsar cada título. Un patrón es una pista para mirar mejor, no una prueba, y los seguidores que trajiste no representan a todos.
 
-## Consultas y gasto
-
-- Cada consulta sale de un clic. No hay nada automático ni reintentos.
-- Una a la vez, con 3 segundos de pausa. De 1 a 50 perfiles por clic (empieza en 20).
-- Antes de traer seguidores o seguidos ves cuántos perfiles se piden y el costo aproximado. La app para antes de pasar tu tope de la sesión (empieza en 2 USD).
-- El precio aproximado es de 0,01 USD por perfil (diciembre de 2026). X puede cambiarlo; se edita en “Límites y conexión”. El gasto real es el que muestra X.
-- Si X pide esperar, la app para y te dice a qué hora puedes seguir.
-
 ### Para no pagar dos veces
 
 - Cada consulta pide todos los datos públicos del perfil que X da por el mismo precio. Si un perfil vuelve a llegar con cambios, el panel muestra qué cambió entre las dos fechas.
@@ -181,6 +183,35 @@ Arrastra sobre un gráfico para elegir un grupo (con Shift agregas más). El gru
 - Si empiezas un proyecto con alguien que ya está en el proyecto abierto, la app usa esos datos sin consultar a X.
 - “Deshacer” nunca borra lo que trajiste de X. Solo se quita si lo eliminas tú.
 - **Guarda después de consultar.** Lo que no guardas se pierde, y traerlo otra vez cuesta otra vez. Para seguir con alguien, abre su archivo en vez de empezar un proyecto nuevo.
+
+## English
+
+Look by hand at who follows whom on X.
+
+1. [Download the ZIP](../../archive/refs/heads/main.zip) and unzip it.
+2. Install [Node.js](https://nodejs.org): the **LTS** version, 22.12 or later.
+3. Open a terminal in that folder. The first time, run `npm install`.
+4. Run `npm start`. It opens in your browser. Press `Ctrl+C` to stop.
+
+To look around first, press **See a silly example** on the start screen: invented climate influencers, every button working, no keys, no requests to X and no cost. A real use could be seeing how influencers who talk about climate change are connected.
+
+You need the Consumer Key and Secret (or the Bearer Token) of your own X app, plus credits; the start screen explains how to get them. You type them in the app when you start a project, never in a file here. Every request comes from a click, one at a time, up to 50 followers, with the approximate cost shown first and a session cap. Nothing is stored in the browser except language and theme. Projects are saved where you choose: without keys (recommended), with your keys encrypted, or fully encrypted. A forgotten password can't be recovered.
+
+These are real people's profiles, and a suspicion isn't proof. Each person answers for their own use; X's rules restrict investigating its users and identifying bots without its written permission.
+
+---
+
+# Detalles técnicos
+
+Nada de esto hace falta para usar la app.
+
+## Consultas y gasto
+
+- Cada consulta sale de un clic. No hay nada automático ni reintentos.
+- Una a la vez, con 3 segundos de pausa. De 1 a 50 perfiles por clic (empieza en 20).
+- Antes de traer seguidores o seguidos ves cuántos perfiles se piden y el costo aproximado. La app para antes de pasar tu tope de la sesión (empieza en 2 USD).
+- El precio aproximado es de 0,01 USD por perfil (diciembre de 2026). X puede cambiarlo; se edita en “Límites y conexión”. El gasto real es el que muestra X.
+- Si X pide esperar, la app para y te dice a qué hora puedes seguir.
 
 ## Por qué no es una página web normal
 
@@ -204,19 +235,6 @@ El cifrado usa AES-GCM con una clave derivada de tu contraseña (PBKDF2-SHA-256,
 
 Guarda los proyectos fuera de esta carpeta. Si compartes uno, hazlo a mano y con personas concretas, y borra los perfiles que X elimine.
 
----
-
-## English
-
-1. Install [Node.js](https://nodejs.org) (LTS, 22.12 or later).
-2. Download this repository (**Code → Download ZIP**) and unzip it.
-3. Open a terminal in that folder. The first time, run `npm install`.
-4. Run `npm start`. It opens `http://127.0.0.1:5757`. Press `Ctrl+C` to stop.
-
-You need the Consumer Key and Secret (or the Bearer Token) of your own X app, plus credits; the start screen explains how to get them. You type them in the app when you start a project, never in a file here. Every request comes from a click, one at a time, up to 50 followers, with the approximate cost shown first and a session cap. Nothing is stored in the browser except language and theme. Projects are saved where you choose: without keys (recommended), with your keys encrypted, or fully encrypted. A forgotten password can't be recovered.
-
-These are real people's profiles, and a suspicion isn't proof. Each person answers for their own use; X's rules restrict investigating its users and identifying bots without its written permission.
-
 ## Development
 
-`PORT=5858 npm start` uses another port. `npm test` runs the tests (invented profiles only, nothing is sent to X). `npm run build` checks types and builds into `dist/`.
+`PORT=5858 npm start` uses another port. `npm test` runs the tests (invented profiles only, nothing is sent to X). The pictures in `docs/` only show the invented example; never add one with real profiles. `npm run build` checks types and builds into `dist/`.

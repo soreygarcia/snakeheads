@@ -128,8 +128,9 @@ export function mergeReposts(project: Project, target: Pick<Post, 'id' | 'author
 }
 
 /** Reads the link of a post: x.com/name/status/123. */
-export function parsePostLink(input: string): Pick<Post, 'id' | 'author'> | null {
-  const m = /^(?:https?:\/\/)?(?:www\.|mobile\.)?(?:x|twitter)\.com\/(i\/web|[A-Za-z0-9_]{1,15})\/status(?:es)?\/(\d{1,25})(?:[/?#].*)?$/i.exec(input.trim());
+export function parsePostLink(input: string, longest = 15): Pick<Post, 'id' | 'author'> | null {
+  const m = /^(?:https?:\/\/)?(?:www\.|mobile\.)?(?:x|twitter)\.com\/(i\/web|[A-Za-z0-9_]{1,20})\/status(?:es)?\/(\d{1,25})(?:[/?#].*)?$/i.exec(input.trim());
+  if (m && m[1].length > longest) return null;
   return m && { id: m[2], author: /^i(\/web)?$/i.test(m[1]) ? '' : m[1] };
 }
 
@@ -150,6 +151,7 @@ export function projectFrom(project: Project, head: string, settings: Settings):
   for (const x of posts) for (const id of x.people) kept.add(id);
   const profiles = project.profiles.filter((p) => kept.has(p.id));
   return structuredClone({
+    ...(project.example ? { example: project.example } : {}),
     title: `@${profiles.find((p) => p.id === head)?.username ?? ''}`,
     head,
     settings,
@@ -174,16 +176,17 @@ export function findByUsername(project: Project, username: string): Profile | un
 }
 
 /** Accepts "user", "@user" or a link to the profile. Null when it can't be a username. */
-export function parseUsername(input: string): string | null {
+export function parseUsername(input: string, longest = 15): string | null {
   const text = input.trim().replace(/^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\//i, '').replace(/^@/, '').replace(/[/?#].*$/, '');
-  return /^[A-Za-z0-9_]{1,15}$/.test(text) ? text : null;
+  return /^[A-Za-z0-9_]+$/.test(text) && text.length <= longest ? text : null;
 }
 
 /** A text cut where it names accounts (@name), to make each one a way to go there. Addresses like me@mail.com aren't names. */
-export function splitMentions(text: string): { text: string; username?: string }[] {
+export function splitMentions(text: string, longest = 15): { text: string; username?: string }[] {
   const parts: { text: string; username?: string }[] = [];
   let at = 0;
-  for (const m of text.matchAll(/(?<![\p{L}\p{N}_@#/.])@([A-Za-z0-9_]{1,15})(?![\p{L}\p{N}_@])/gu)) {
+  for (const m of text.matchAll(/(?<![\p{L}\p{N}_@#/.])@([A-Za-z0-9_]{1,20})(?![\p{L}\p{N}_@])/gu)) {
+    if (m[1].length > longest) continue;
     if (m.index > at) parts.push({ text: text.slice(at, m.index) });
     parts.push({ text: m[0], username: m[1] });
     at = m.index + m[0].length;

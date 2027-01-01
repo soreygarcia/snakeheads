@@ -55,6 +55,8 @@ export function problemText(code: string): string {
       return t('X asked to wait.', 'X pidió esperar.');
     case 'too-fast':
       return t('Too soon after the last request. Wait a few seconds.', 'Muy pronto después de la última consulta. Espera unos segundos.');
+    case 'example-only':
+      return t('The example only has its own characters, and it never asks X. For real profiles, close it and start a project.', 'El ejemplo solo tiene sus propios personajes y nunca consulta a X. Para perfiles reales, ciérralo y empieza un proyecto.');
     case 'x-down':
       return t('X is having problems right now. Try again later.', 'X tiene problemas en este momento. Inténtalo más tarde.');
     case 'timeout':

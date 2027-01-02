@@ -6,7 +6,7 @@ import { formatNumber, formatUsd } from './format';
 import { icon, type IconName } from './icons';
 import { priceNote } from './prices';
 
-/** Who is worth asking about, who isn't, and how to spend less. `suggested` opens the ones to look at, if there are any. */
+/** What each request brings and how to spend less. `suggested` opens those to review, if there are any. */
 export function tipsDialog(settings: Settings, suggested: { count: number; open: () => void } | null): void {
   const { pricePerProfile, pricePerPost } = settings;
   const people = (n: number) => formatUsd(n * pricePerProfile);
@@ -19,34 +19,31 @@ export function tipsDialog(settings: Settings, suggested: { count: number; open:
     body: [
       group(
         'check',
-        t('Who is worth asking about', 'A quiénes sí consultar'),
+        t('What brings more per request', 'Qué rinde más por consulta'),
         true,
-        tip(t('Those who join two of your profiles.', 'Quienes unen a dos de tus perfiles.'), t('They explain the most with a single request.', 'Son los que más explican con una sola consulta.')),
-        tip(t('Accounts with few followers.', 'Cuentas con pocos seguidores.'), t(`With 200, you see them all for about ${people(200)}.`, `Si tiene 200, los ves todos por cerca de ${people(200)}.`)),
-        tip(t('Accounts that several of them repost, answer or mention.', 'Cuentas que varios repostean, responden o mencionan.'), t('They are usually what the group has in common.', 'Suelen ser lo que el grupo tiene en común.')),
-        tip(t('Those the app suggests, if the reason convinces you.', 'Las que la app sugiere, si la razón te convence.'), t('It always says why.', 'Siempre dice por qué.')),
-        tip(t('Who it follows, when it follows few.', 'A quién sigue, cuando sigue a pocos.'), t('Following is a choice: it often says more than its followers.', 'Seguir es una decisión: suele decir más que sus seguidores.')),
+        tip(t('Accounts that join two of your profiles.', 'Cuentas que unen a dos de tus perfiles.'), t('One request can connect separate parts of the map.', 'Una sola consulta puede conectar partes separadas del mapa.')),
+        tip(t('Short lists.', 'Listas cortas.'), t(`The 200 followers of an account cost about ${people(200)}, and the list is complete.`, `Los 200 seguidores de una cuenta cuestan cerca de ${people(200)}, y la lista queda completa.`)),
+        tip(t('The accounts it follows, when they are fewer.', 'Los seguidos, cuando son menos que los seguidores.'), t('Both lists draw connections; each one is requested and paid apart.', 'Las dos listas dibujan conexiones; cada una se consulta y se paga aparte.')),
+        tip(t('Accounts that appear in several interactions.', 'Cuentas que aparecen en varias interacciones.'), t('“Patterns → Posts → Interactions” orders them by how many profiles they share.', '“Patrones → Publicaciones → Interacciones” las ordena por cuántos perfiles las tienen en común.')),
       ),
       group(
-        'close',
-        t('Who not to ask about', 'A quiénes no consultar'),
+        'info',
+        t('When a request brings little', 'Cuándo una consulta trae poco'),
         false,
-        tip(t('Followers of huge accounts.', 'Seguidores de cuentas enormes.'), t(`All those of an account with 100,000 would cost about ${people(100_000)}, and 20 of them don’t represent the rest.`, `Todos los de una cuenta con 100.000 costarían cerca de ${people(100_000)}, y 20 de ellos no representan al resto.`)),
-        tip(t('Private accounts.', 'Cuentas privadas.'), t('X doesn’t share their followers or tweets.', 'X no comparte sus seguidores ni sus tuits.')),
-        tip(t('News media, brands and celebrities, just because many follow them.', 'Medios, marcas y famosos, solo porque muchos los siguen.'), t('Having them in common says very little.', 'Tenerlos en común dice muy poco.')),
-        tip(t('Accounts with almost no followers or activity.', 'Cuentas casi sin seguidores ni actividad.'), t('There is little to look at. Open them on X first: it’s free.', 'Hay poco que mirar. Ábrelas primero en X: es gratis.')),
-        tip(t('Private people who have nothing to do with your question, or minors.', 'Personas particulares que no tienen que ver con tu pregunta, o menores de edad.'), t('Not everything that can be looked up should be.', 'No todo lo que se puede consultar se debe consultar.')),
+        tip(t('Very long lists.', 'Listas muy largas.'), t(`The 100,000 followers of an account would cost about ${people(100_000)}; a page of 20 is a small part of the total.`, `Los 100.000 seguidores de una cuenta costarían cerca de ${people(100_000)}; una página de 20 es una parte pequeña del total.`)),
+        tip(t('Private accounts.', 'Cuentas privadas.'), t('The API doesn’t return their followers or tweets.', 'La API no devuelve sus seguidores ni sus tuits.')),
+        tip(t('Accounts with few followers or posts.', 'Cuentas con pocos seguidores o publicaciones.'), t('Opening their page on X is free and shows how much there is.', 'Abrir su página en X es gratis y muestra cuánto hay.')),
+        tip(t('Recent searches.', 'Búsquedas recientes.'), t('Tweets per hour, answers and topics cover the last 7 days.', 'Los tuits por hora, las respuestas y los temas cubren los últimos 7 días.')),
       ),
       group(
         'history',
         t('How to make your budget last', 'Cómo rendir tu presupuesto'),
         false,
-        tip(t('Start with a question.', 'Empieza con una pregunta.'), t('If you don’t know what the answer would change, don’t ask for it yet.', 'Si no sabes qué cambiaría la respuesta, no la pidas todavía.')),
         tip(t('First, what is free.', 'Primero, lo gratis.'), t('Patterns, lists, filters and “Open on X” cost nothing.', 'Patrones, listas, filtros y “Abrir en X” no cuestan nada.')),
         tip(t('Then, the cheapest.', 'Después, lo más barato.'), t(`Tweets per hour, or how much a hashtag is used: about ${formatUsd(pricePerPost)} each.`, `Los tuits por hora, o cuánto se usa un hashtag: cerca de ${formatUsd(pricePerPost)} cada uno.`)),
-        tip(t('Go 20 at a time.', 'Ve de 20 en 20.'), t('Look at what came before asking for more: it goes on where it was.', 'Mira lo que llegó antes de pedir más: sigue donde quedó.')),
+        tip(t('Go 20 at a time.', 'Ve de 20 en 20.'), t('Each new request goes on where the last one stopped.', 'Cada consulta nueva sigue donde quedó la anterior.')),
         tip(t('Reuse the same project, and save after each request.', 'Usa el mismo proyecto y guarda después de cada consulta.'), t('What you don’t save, you pay for again. Each file only knows its own.', 'Lo que no guardas, lo pagas otra vez. Cada archivo solo conoce lo suyo.')),
-        tip(t('Ask for “only what is new”.', 'Pide “solo lo nuevo”.'), t('And look at the date you already have before updating someone.', 'Y mira la fecha que ya tienes antes de actualizar a alguien.')),
+        tip(t('Ask for “only what is new”.', 'Pide “solo lo nuevo”.'), t('Each panel shows the date of the data you already have.', 'Cada panel muestra la fecha de los datos que ya tienes.')),
         tip(t('Put a limit in two places:', 'Pon un tope en dos lugares:'), t('the session cap here, and the Spending limit on X.', 'el de la sesión aquí, y el Spending limit en X.')),
       ),
       h(
@@ -62,8 +59,7 @@ export function tipsDialog(settings: Settings, suggested: { count: number; open:
         ),
         priceNote(settings),
       ),
-      suggested?.count ? h('button', { class: 'btn', type: 'button', onclick: () => (dialog.close(), suggested.open()) }, icon('star', 16), t(`See the ${suggested.count} suggested in this project, free`, `Ver los ${suggested.count} sugeridos de este proyecto, gratis`)) : null,
-      h('p', { class: 'muted small' }, t('They are ideas for spending less, not rules. A coincidence isn’t proof.', 'Son ideas para gastar menos, no reglas. Una coincidencia no es una prueba.')),
+      suggested?.count ? h('button', { class: 'btn', type: 'button', onclick: () => (dialog.close(), suggested.open()) }, icon('star', 16), t(`See the ${suggested.count} to review in this project, free`, `Ver los ${suggested.count} por revisar de este proyecto, gratis`)) : null,
     ],
   });
   // It's long: it opens at the beginning.

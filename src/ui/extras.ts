@@ -88,13 +88,13 @@ export function extraName(kind: ExtraKind, n: number): string {
 const hintOf = (kind: ExtraKind): string =>
   ({
     rhythm: t('To compare hours and see who posts at the same time.', 'Para comparar horarios y ver quiénes publican a la vez.'),
-    tweets: t('Who it reposts, answers and quotes, and what it repeats. Not what they say.', 'A quién repostea, responde y cita, y qué repite. No lo que dicen.'),
+    tweets: t('Who it reposts, answers and quotes, and its hashtags and links. Not the text.', 'A quién repostea, responde y cita, y sus hashtags y enlaces. No el texto.'),
     mentions: t('They come to your project, loose if nothing joins them.', 'Llegan a tu proyecto, sueltos si nada los une.'),
     lists: t('To see who shares lists. You can then get the members of one.', 'Para ver quiénes comparten listas. Después puedes traer los miembros de una.'),
     affiliates: t('Only organizations verified by X have them.', 'Solo las tienen las organizaciones verificadas por X.'),
     count: t('By hour, last 7 days: it shows the peaks.', 'Por hora, últimos 7 días: muestra los picos.'),
     people: t('Last 7 days. They come to your project, loose if nothing joins them.', 'Últimos 7 días. Llegan a tu proyecto, sueltos si nada los une.'),
-    times: t('To see those that happened seconds apart.', 'Para ver los que pasaron con segundos de diferencia.'),
+    times: t('To see them in time, one by one.', 'Para verlos en el tiempo, uno por uno.'),
     replies: t('Last 7 days only. They come to your project.', 'Solo de los últimos 7 días. Llegan a tu proyecto.'),
   })[kind];
 

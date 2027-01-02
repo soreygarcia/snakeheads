@@ -35,7 +35,7 @@ export function traitCombos(profiles: Profile[]): Combo[] {
 
 export type RateId = 'new' | TraitId;
 export const RATES: RateId[] = ['new', ...TRAITS];
-/** Fewer followers than this say too little to compare. */
+/** Fewest followers a group needs to be compared. */
 export const GROUP_FROM = 5;
 export interface GroupRow {
   id: string;

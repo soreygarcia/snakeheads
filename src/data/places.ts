@@ -52,8 +52,8 @@ function partsOf(text: string, lang: string): string[] {
 }
 
 /**
- * Where profiles say they are, most repeated first. It is what each one wrote:
- * it can be false or a joke. `parts`: each place in it apart, so one profile can be in several.
+ * Where profiles say they are, most repeated first. It is free text, as
+ * each one wrote it. `parts`: each place in it apart, so one profile can be in several.
  */
 export function placesOf(profiles: Profile[], parts: boolean, lang: string): Places {
   const found = new Map<string, Place>();

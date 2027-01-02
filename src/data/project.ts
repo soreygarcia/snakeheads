@@ -18,7 +18,7 @@ function rememberPast(old: Profile, user: XUser, now: string): void {
   const was: Past = { at: old.fetchedAt, username: old.username, name: old.name, followers: old.followers, following: old.following, posts: old.posts, likes: old.extra?.likes ?? null };
   const is: Past = { ...was, username: user.username, name: user.name, followers: user.followers, following: user.following, posts: user.posts, likes: user.extra?.likes ?? null };
   const keys = Object.keys(was) as (keyof Past)[];
-  // The same numbers a day later are worth keeping too: nothing happened meanwhile.
+  // The same numbers a day later are kept too: nothing happened meanwhile.
   const later = Date.parse(now) - Date.parse(old.fetchedAt) >= 86_400_000;
   if (later || keys.some((k) => was[k] !== null && was[k] !== is[k])) old.past = [...(old.past ?? []), was].slice(-MAX_PAST);
 }

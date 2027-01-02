@@ -72,18 +72,18 @@ export function exampleProject(lang: Example['lang'], now = Date.now()): Project
 
   project.categories = [
     { id: 'cold', name: say('Makes it colder', 'Enfría la cosa'), color: '#4c6ef5' },
-    { id: 'hot', name: say('Suspiciously warm', 'Sospechosamente tibio'), color: '#e8590c' },
+    { id: 'hot', name: say('Rather warm', 'Más bien tibio'), color: '#e8590c' },
     { id: 'show', name: say('Only here for the show', 'Solo vino por el espectáculo'), color: '#7048e8' },
   ];
   const own = (id: string, change: Partial<Pick<Profile, 'categories' | 'notes' | 'starred'>>) => Object.assign(project.profiles.find((p) => p.id === id)!, change);
-  own(penguin, { categories: ['cold'], notes: say('Claims 4,000 fans. I counted 3,998.', 'Dice que tiene 4.000 abanicos. Yo conté 3.998.') });
+  own(penguin, { categories: ['cold'], notes: say('3,998 fans at the last count. Two are at the laundry.', '3.998 abanicos en el último conteo. Dos están en la lavandería.') });
   own(cloud, { categories: ['cold', 'show'], starred: true, notes: say('Cancels every time it rains.', 'Cancela cada vez que llueve.') });
   own(seal, { categories: ['cold'], starred: true });
   own(bear, { starred: true, notes: say('Loose for now. Who joins him to the penguin?', 'Por ahora está suelto. ¿Quién lo une con el pingüino?') });
   own(cast('sun'), { categories: ['hot', 'show'] });
   own(cast('volcano'), { categories: ['hot'], notes: say('Try “Update…”: something happened to it.', 'Prueba «Actualizar…»: algo le pasó.') });
   own(cast('cow'), { categories: ['hot'] });
-  own(flake(1), { starred: true, notes: say('Unique, it says. Like the other thirteen.', 'Único, dice. Igual que los otros trece.') });
+  own(flake(1), { starred: true, notes: say('One of fourteen snowflakes from the same snowfall.', 'Uno de catorce copos de la misma nevada.') });
   noteFollows(project, [[cast('dino'), cast('cow')]]);
   return project;
 }

@@ -61,9 +61,9 @@ export interface Profile extends XUser {
   notes: string;
   /** Ids of the person's own categories: none, one or several. */
   categories: string[];
-  /** Marked by the person as worth a closer look. The app never sets it. */
+  /** Highlighted by the person. */
   starred: boolean;
-  /** Reasons to highlight it that the person already looked at and left. A new one calls attention again. */
+  /** Criteria it met when the person marked it as reviewed. A new one makes it pending again. */
   seen?: string[];
   /** Earlier versions, oldest first, when something changed or a day had passed. */
   past?: Past[];

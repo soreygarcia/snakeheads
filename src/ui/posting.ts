@@ -98,7 +98,7 @@ export function clockView(s: Stage): HTMLElement {
 const toggle = <T extends string>(now: T, all: [T, string][], set: (x: T) => void, label: string) =>
   h('div', { class: 'segmented', role: 'group', 'aria-label': label }, ...all.map(([id, name]) => h('button', { type: 'button', 'aria-pressed': String(id === now), onclick: () => set(id) }, name)));
 
-/** The accounts they make bigger, most shared first. */
+/** The accounts they interact with, most shared first. */
 export function amplifiedView(s: Stage, kind: TweetKind | 'all', set: (k: TweetKind | 'all') => void): HTMLElement {
   if (!s.seen.some((p) => p.tweets)) return missing(t('You haven’t asked for anyone’s latest tweets yet.', 'Aún no has consultado los últimos tuits de nadie.'));
   const rows = amplified(s.seen, kind === 'all' ? null : kind);
@@ -197,7 +197,7 @@ function timeline(s: Stage, points: Moment[], counts?: HourCounts): SVGElement {
   return svg('svg', { class: 'timeline', width, height: base + 22, role: 'img', 'aria-label': t('Tweets over time', 'Tuits en el tiempo') }, ...bars, svg('line', { x1: 0, x2: width, y1: base, y2: base, class: 'time-base' }), ...dots, ...labels);
 }
 
-/** Those a few seconds apart, to choose them. It may be a coincidence. */
+/** Groups within a minute, to choose them. */
 function together(s: Stage, points: Moment[]): HTMLElement | null {
   const groups = bursts(points);
   return groups.length

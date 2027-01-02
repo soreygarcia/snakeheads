@@ -37,7 +37,7 @@ export function followRatio(p: Profile): number | null {
 
 export type Relation = 'far-more' | 'more' | 'similar' | 'fewer';
 
-/** Plain arithmetic between two numbers from X; it says nothing about who the account is. */
+/** Plain arithmetic between two numbers from X. */
 export function relationOf(p: Profile): Relation | null {
   const ratio = followRatio(p);
   if (ratio === null) return null;
@@ -50,7 +50,7 @@ export type Lean = 'followed' | 'follows';
 export const LEAN_FROM = 100;
 export const LEAN_TIMES = 10;
 
-/** Whether far more accounts follow it than it follows, or the other way round. Small numbers say little and get none. */
+/** Whether far more accounts follow it than it follows, or the other way round. Small numbers get none. */
 export function leanOf(p: Profile): Lean | null {
   if (p.following === null || p.followers === null) return null;
   if (p.followers >= LEAN_FROM && p.followers >= LEAN_TIMES * p.following) return 'followed';

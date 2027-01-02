@@ -21,7 +21,7 @@ import type { GraphIndex } from '../graph/graph';
 export interface PatternsHost {
   onSelect(id: string): void;
   onStar(id: string): void;
-  /** Leave a suggestion as looked at. */
+  /** Mark a profile as reviewed. */
   onSeen(id: string): void;
   /** Add a category to several profiles, or remove it from them (null: remove them all). */
   onAssign(ids: string[], category: string | null | 'new', on: boolean): void;
@@ -39,9 +39,9 @@ export interface PatternsData {
   posts: { id: string; name: string; post: Post }[];
   topics: { topic: Topic; name: string }[];
   follows: Follow[];
-  /** What the map was built from, to look at one part of it. */
+  /** What the map was built from, to show one part of it. */
   groups: { id: string; name: string; count: number }[];
-  /** What stands out in each one, and which ones glow on the map. */
+  /** The criteria each one meets, and which ones are pending review. */
   advice: Map<string, Advice>;
   suggested: Set<string>;
   /** Everything on the map, whatever the filters. */
@@ -99,7 +99,7 @@ const DAY = 86_400_000;
 
 type Mark = 'look' | Lean;
 
-/** A number that is one of the reasons a profile stands out: the color of the map, and why in words. */
+/** A number that meets one of the criteria: the color of the map, and which one in words. */
 const marked = (value: string, mark: Mark | null, why: string): Child =>
   mark ? h('span', { class: `mark-value ${mark}`, title: why }, value, h('span', { class: 'mark-why' }, ` (${why})`)) : value;
 
@@ -107,7 +107,7 @@ export const rateText = (v: number | null): string => (v === null ? '–' : v > 
 
 /**
  * Ways to look at the profiles already in the project, and a list to sort
- * them. It places them by what X says and nothing else: no scores, no warnings.
+ * them. Every position comes straight from the data X returned.
  * A group chosen in one chart stays chosen in the others.
  */
 export class PatternsView {
@@ -207,31 +207,31 @@ export class PatternsView {
       ['likes', t('Posts and likes', 'Publicaciones y likes'), t('How much each account posts (its reposts count too) and how many likes it has given. Above the line, it likes more than it posts.', 'Cuánto publica cada cuenta (sus reposts también cuentan) y cuántos likes ha dado. Arriba de la línea, da más likes de lo que publica.')],
       ['media', t('Photos and videos', 'Fotos y videos'), t('How much each account posts (its reposts count too) and how many photos and videos of its own it has.', 'Cuánto publica cada cuenta (sus reposts también cuentan) y cuántas fotos y videos propios tiene.')],
       ['verified', t('Verified followers', 'Seguidores verificados'), t('How many followers each account has and how many of them have a check mark.', 'Cuántos seguidores tiene cada cuenta y cuántos de ellos están verificados.')],
-      ['arrival', t('Order of arrival', 'Orden de llegada'), t('The followers of each account from left to right as X gave them, and how recent each one is. X usually gives the latest followers first, but doesn’t promise it. Several new ones in a row are worth a look.', 'Los seguidores de cada cuenta, de izquierda a derecha como los dio X, y qué tan nueva es cada uno. X suele dar primero a los últimos en seguir, pero no lo asegura. Varias cuentas nuevas seguidas merecen una mirada.')],
-      ['alike', t('Map of what is alike', 'Mapa de parecidos'), t('It joins those with the same link, biography, name, mention, location or creation day, even if they don’t follow each other. Click on a label to choose them.', 'Une a quienes tienen igual el enlace, la biografía, el nombre, una mención, la ubicación o el día de creación, aunque no se sigan. Pulsa una etiqueta para elegirlos.')],
-      ['traits', t('Traits together', 'Rasgos juntos'), t('How many have each combination. One trait alone says little; click on a row to see who has them.', 'Cuántos tienen cada combinación. Un rasgo solo dice poco; pulsa una fila para ver quiénes son.')],
+      ['arrival', t('Order of arrival', 'Orden de llegada'), t('The followers of each account from left to right as X gave them, and how recent each one is. X usually gives the latest followers first, but doesn’t promise it.', 'Los seguidores de cada cuenta, de izquierda a derecha como los dio X, y qué tan nueva es cada uno. X suele dar primero a los últimos en seguir, pero no lo asegura.')],
+      ['alike', t('Map of things in common', 'Mapa de coincidencias'), t('It joins those with the same link, biography, name, mention, location or creation day, even if they don’t follow each other. Click on a label to choose them.', 'Une a quienes tienen igual el enlace, la biografía, el nombre, una mención, la ubicación o el día de creación, aunque no se sigan. Pulsa una etiqueta para elegirlos.')],
+      ['traits', t('Combined traits', 'Rasgos combinados'), t('How many have each combination. Click on a row to see who has them.', 'Cuántos tienen cada combinación. Pulsa una fila para ver quiénes son.')],
       ['words', t('Words and emojis', 'Palabras y emojis'), t('What two or more profiles repeat in their biography.', 'Lo que dos o más perfiles repiten en su biografía.')],
       ['groups', t('Compare groups', 'Comparar grupos'), t('The followers you got for each account, side by side. Click on a percentage to see who they are.', 'Los seguidores que trajiste de cada cuenta, lado a lado. Pulsa un porcentaje para ver quiénes son.')],
       ['starred', t('Highlighted', 'Destacados'), t('Only the ones you highlighted: how they are joined, and one card each to compare them.', 'Solo los que destacaste: cómo se unen, y una ficha de cada uno para compararlos.')],
-      ['pending', t('To look at', 'Por mirar'), t('The suggestions, one at a time. You decide.', 'Las sugerencias, una por una. Tú decides.')],
+      ['pending', t('To review', 'Por revisar'), t('Those that meet some criterion and aren’t highlighted or reviewed yet, one at a time.', 'Los que cumplen algún criterio y aún no están destacados ni revisados, uno por uno.')],
       ['gallery', t('Gallery', 'Galería'), t('Photos, names and biographies at a glance.', 'Fotos, nombres y biografías de un vistazo.')],
       ['week', t('The week', 'La semana'), t('How many tweets each one posted, hour by hour, on the same dates. Those that post at the same time line up.', 'Cuántos tuits publicó cada quien, hora por hora, en las mismas fechas. Los que publican a la vez quedan alineados.')],
       ['clock', t('Hours of the day', 'Horas del día'), t('At what hours each one posts. Those with the same busiest hour are together.', 'A qué horas publica cada quien. Los que tienen la misma hora fuerte quedan juntos.')],
-      ['amplified', t('Who they amplify', 'A quién amplifican'), t('The accounts they repost, answer or quote. First, those several of them have in common.', 'Las cuentas que repostean, responden o citan. Primero, las que varios tienen en común.')],
-      ['repeated', t('What they repeat', 'Qué repiten'), t('Hashtags and links of their latest tweets. Sharing one can be a coincidence.', 'Hashtags y enlaces de sus últimos tuits. Compartir uno puede ser casualidad.')],
+      ['amplified', t('Interactions', 'Interacciones'), t('The accounts they repost, answer or quote. First, those several of them have in common.', 'Las cuentas que repostean, responden o citan. Primero, las que varios tienen en común.')],
+      ['repeated', t('Hashtags and links', 'Hashtags y enlaces'), t('Those used more than once in their latest tweets, and by how many profiles.', 'Los usados más de una vez en sus últimos tuits, y por cuántos perfiles.')],
       ['topics', t('Topics and groups', 'Temas y grupos'), t('What you asked X about: words, mentions, answers, lists and organizations. Each dot is a tweet.', 'Lo que le preguntaste a X: palabras, menciones, respuestas, listas y organizaciones. Cada punto es un tuit.')],
-      ['times', t('Hour of the reposts', 'Hora de los reposts'), t('When each one reposted. Many within a few seconds are worth a look, but it can be a coincidence.', 'Cuándo reposteó cada quien. Muchos en pocos segundos merecen una mirada, pero puede ser casualidad.')],
+      ['times', t('Hour of the reposts', 'Hora de los reposts'), t('When each one reposted, with the groups that did it within a minute.', 'Cuándo reposteó cada quien, con los grupos que lo hicieron en menos de un minuto.')],
       ['lists', t('Lists in common', 'Listas en común'), t('Public lists where they are. First, those that several share.', 'Listas públicas donde están. Primero, las que varios comparten.')],
-      ['places', t('Locations', 'Ubicaciones'), t('Where each profile says it is, most repeated first. Each one writes what it wants: it can be false.', 'Dónde dice estar cada perfil, de la más repetida a la menos. Cada quien escribe lo que quiere: puede ser falso.')],
-      ['shared', t('In common', 'En común'), t('What two or more profiles have exactly alike. Sharing something can be a coincidence.', 'Lo que dos o más perfiles tienen exactamente igual. Compartir algo puede ser casualidad.')],
+      ['places', t('Locations', 'Ubicaciones'), t('Where each profile says it is, most repeated first. It is free text, as each account wrote it.', 'Dónde dice estar cada perfil, de la más repetida a la menos. Es texto libre, como lo escribió cada cuenta.')],
+      ['shared', t('In common', 'En común'), t('What two or more profiles have exactly alike.', 'Lo que dos o más perfiles tienen exactamente igual.')],
     ];
     const here = sectionOf(chart);
     this.state.last[here] = chart;
-    const sections: Record<SectionId, string> = { when: t('When they were born', 'Cuándo nacieron'), how: t('How they behave', 'Cómo se comportan'), posting: t('What they post', 'Qué publican'), alike: t('What they share', 'Qué comparten'), who: t('Who they are', 'Quiénes son') };
+    const sections: Record<SectionId, string> = { when: t('Creation', 'Creación'), how: t('Activity', 'Actividad'), posting: t('Posts', 'Publicaciones'), alike: t('Matches', 'Coincidencias'), who: t('Profiles', 'Perfiles') };
     this.head.replaceChildren(
       h(
         'div',
-        { class: 'segmented', role: 'group', 'aria-label': t('What to look at', 'Qué mirar') },
+        { class: 'segmented', role: 'group', 'aria-label': t('Section', 'Sección') },
         ...(Object.keys(SECTIONS) as SectionId[]).map((id) => h('button', { type: 'button', 'data-section': id, 'aria-pressed': String(id === here), onclick: () => this.openChart(this.state.last[id] ?? SECTIONS[id][0], `[data-section="${id}"]`) }, sections[id])),
       ),
       h(
@@ -863,7 +863,7 @@ export class PatternsView {
             return !text ? [] : [h('span', { class: 'mark-value look tag', title: reasonText(x) }, text)];
           });
           const glows = data.suggested.has(p.id);
-          const starName = glows ? t('Highlight (suggested)', 'Destacar (sugerido)') : t('Highlight', 'Destacar');
+          const starName = glows ? t('Highlight (to review)', 'Destacar (por revisar)') : t('Highlight', 'Destacar');
           return h(
             'tr',
             { class: p.id === data.focus ? 'current' : '' },
@@ -880,7 +880,7 @@ export class PatternsView {
     );
     // What each mark means; pressing one chooses everyone who has it.
     const names: [Mark, string, (p: Profile) => boolean][] = [
-      ['look', t('Reason to look at it', 'Razón para mirarlo'), (p) => !!data.advice.get(p.id)?.look.length],
+      ['look', t('Meets a criterion', 'Cumple algún criterio'), (p) => !!data.advice.get(p.id)?.look.length],
       ['followed', t('Followed by many more', 'La siguen muchos más'), (p) => leanOf(p) === 'followed'],
       ['follows', t('Follows many more', 'Sigue a muchos más'), (p) => leanOf(p) === 'follows'],
     ];

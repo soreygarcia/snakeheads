@@ -240,7 +240,7 @@ export function keysGuide(): HTMLElement {
     h(
       'ol',
       {},
-      step(t('Sign in', 'Entra'), t('Go to ', 'Ve a '), link('https://console.x.com', 'console.x.com'), t(' with your X account and accept its agreement. Say truthfully what you’ll use it for.', ' con tu cuenta de X y acepta su acuerdo. Cuenta con la verdad para qué la vas a usar.')),
+      step(t('Sign in', 'Entra'), t('Go to ', 'Ve a '), link('https://console.x.com', 'console.x.com'), t(' with your X account and accept its agreement. Describe your use case.', ' con tu cuenta de X y acepta su acuerdo. Describe tu caso de uso.')),
       step(t('Create your app', 'Crea tu app'), t('Click “New App” or “Create App” and fill in its name, description and use.', 'Pulsa “New App” o “Create App” y escribe su nombre, descripción y uso.'), ' ', h('b', {}, t('Already have an old one?', '¿Ya tienes una antigua?')), t(' Don’t make another: open it under “Apps”, go to “Keys and tokens” and regenerate the keys. The old ones stop working.', ' No crees otra: ábrela en “Apps”, entra a “Keys and tokens” y regenera las claves. Las anteriores dejan de servir.')),
       step(t('Save the keys', 'Guarda las claves'), t('Copy the API Key and its Secret: they’re the Consumer Key and Secret. If X only gives you a Bearer Token, that works too. X shows them once: keep them in a password manager and don’t share them.', 'Copia la API Key y su Secret: son la Consumer Key y su Secret. Si X solo te da un Bearer Token, también sirve. X las muestra una sola vez: guárdalas en un gestor de contraseñas y no las compartas.')),
       step(t('Add credits and a limit', 'Pon créditos y un límite'), t('Buy a few credits and set a spending limit. Leave auto-recharge off if you don’t want automatic charges.', 'Compra pocos créditos y pon un límite de gasto (“Spending limit”). Deja apagada la recarga automática (“Auto-recharge”) si no quieres cobros automáticos.')),
@@ -258,12 +258,22 @@ export function notice(name: Parameters<typeof icon>[0], text: Child, tone = '')
   return h('div', { class: `notice ${tone}` }, icon(name, 18), h('p', {}, text));
 }
 
-export const peopleNotice = () =>
+/** Who is in charge of what: it runs here, with the person's own keys. */
+export const responsibilityNotice = () =>
   notice(
-    'users',
+    'info',
     t(
-      'These are real people’s profiles, and a suspicion isn’t proof. Don’t note down health, politics, religion or other sensitive matters, and don’t use this to single anyone out in public.',
-      'Son perfiles de personas reales, y una sospecha no es una prueba. No anotes temas de salud, política, religión ni otros datos sensibles, y no uses esto para señalar a nadie en público.',
+      'SnakeHeads runs on your computer with your own credentials. You choose the requests, cover their cost, control the data you get, and are responsible for complying with the providers’ terms and the applicable law.',
+      'SnakeHeads se ejecuta en tu computador con tus propias credenciales. Tú eliges las consultas, asumes su costo, controlas los datos que obtienes y eres responsable de cumplir los términos de los proveedores y la legislación aplicable.',
+    ),
+  );
+
+export const dataNotice = () =>
+  notice(
+    'lock',
+    t(
+      'A project contains data about accounts and your notes. It stays in memory until you save it, and the file can be encrypted.',
+      'Un proyecto contiene datos de cuentas y tus notas. Permanece en memoria hasta que lo guardas, y el archivo puede ir cifrado.',
     ),
   );
 
@@ -299,7 +309,7 @@ export function newProjectDialog(settings: Settings, start: (username: string, s
     body: [
       field(t('Main profile (the head)', 'Perfil principal (el head)'), username, t('Username on X, or a link to the profile', 'Usuario en X, o un enlace al perfil')),
       limits.row,
-      peopleNotice(),
+      dataNotice(),
       h('p', { class: 'cost-line' }, t(`This asks X for 1 profile · about ${formatUsd(settings.pricePerProfile)}`, `Esto le pide a X 1 perfil · cerca de ${formatUsd(settings.pricePerProfile)}`)),
       priceNote(settings),
       error.el,
@@ -568,7 +578,7 @@ export function saveDialog(o: { hasKeys: boolean; save: (choice: SaveChoice) => 
       option(all, t('Encrypt the whole file', 'Cifrar todo el archivo'), t('Profiles, connections and notes too.', 'También los perfiles, las conexiones y las notas.')),
       readable,
       passwords,
-      notice('info', t('If you share it: only by hand and with specific people, never published, and they must accept X’s rules. Delete profiles that X removes.', 'Si lo compartes: solo a mano y con personas concretas, nunca publicado, y ellas deben aceptar las reglas de X. Borra los perfiles que X elimine.')),
+      notice('info', t('If you share the file, its contents remain subject to the providers’ terms.', 'Si compartes el archivo, su contenido sigue sujeto a los términos de los proveedores.')),
       error.el,
     ],
     actions: [
@@ -667,11 +677,11 @@ export function exampleDialog(): void {
         'ul',
         { class: 'about-points' },
         li(t('Followers and Following,', 'Seguidores y Seguidos,'), t('above the map, show each side of the one in the middle.', 'arriba del mapa, muestran cada lado del que está en el centro.')),
-        li(t('The glowing ones', 'Los que brillan'), t('are suggestions: open one to read why.', 'son sugerencias: abre uno para leer por qué.')),
+        li(t('To review', 'Por revisar'), t('marks with a ripple those that meet some criterion: open one to see which.', 'marca con una onda los que cumplen algún criterio: abre uno para ver cuál.')),
         li(t('Highlighted', 'Destacados'), t('has a polar bear who is loose. Open him, get his followers, and see who joins him to the penguin.', 'tiene un oso polar suelto. Ábrelo, trae sus seguidores y mira quién lo une con el pingüino.')),
         li(t('The @names in a biography', 'Los @nombres de una biografía'), t('take you there, or offer to add them.', 'te llevan a esa cuenta, o te ofrecen agregarla.')),
         li(t('Reposts…', 'Reposts…'), t('shows who reposted something, in a view of its own.', 'muestra quiénes repostearon algo, en su propia vista.')),
-        li(t('Patterns', 'Patrones'), t('puts the same people in other ways. Look for the fourteen unique snowflakes.', 'pone a los mismos de otras formas. Busca a los catorce copos únicos.')),
+        li(t('Patterns', 'Patrones'), t('charts the same profiles by creation, activity, posts and things in common.', 'muestra los mismos perfiles en gráficos de creación, actividad, publicaciones y coincidencias.')),
       ),
     ],
     actions: [{ label: t('Look around', 'Explorar'), primary: true }],
@@ -684,35 +694,24 @@ export function aboutDialog(): void {
     title: t('About SnakeHeads', 'Acerca de SnakeHeads'),
     className: 'modal-about',
     body: [
-      h('div', { class: 'about-head' }, logo(40), h('div', {}, h('strong', {}, `SnakeHeads ${__APP_VERSION__}`), h('p', { class: 'muted' }, t('Look at the connections between X profiles by hand.', 'Mira a mano las conexiones entre perfiles de X.')))),
-      notice(
-        'info',
-        h(
-          'span',
-          {},
-          h('strong', {}, t('How you use it is your responsibility.', 'El uso que le des es tu responsabilidad.')),
-          ' ',
-          t('What for, how and when is up to you, not to its creator, who takes no part in it and doesn’t see what you look up.', 'Para qué, cómo y cuándo lo decides tú, no su creadora, que no participa ni ve lo que consultas.'),
-        ),
-        'warn',
-      ),
-      peopleNotice(),
+      h('div', { class: 'about-head' }, logo(40), h('div', {}, h('strong', {}, `SnakeHeads ${__APP_VERSION__}`), h('p', { class: 'muted' }, t('Open-source tool to explore, visualize and analyze social networks, relationships between accounts and patterns in data.', 'Herramienta open source para explorar, visualizar y analizar redes sociales, relaciones entre cuentas y patrones en los datos.')))),
+      responsibilityNotice(),
       h(
         'ul',
         { class: 'about-points' },
-        li(t('It only shows. It gives no scores and never says who is a bot: that judgement is yours.', 'Solo muestra. No pone puntajes ni dice quién es un bot: ese juicio es tuyo.')),
-        li(t('It only reads. It never posts, follows, blocks, reports or writes to anyone.', 'Solo lee. No publica, no sigue, no bloquea, no reporta y no le escribe a nadie.')),
+        li(t('It brings together maps, charts, categories and notes on the data you request.', 'Reúne mapas, gráficos, categorías y notas sobre los datos que consultas.')),
+        li(t('Its access to the X API is read-only.', 'Su acceso a la API de X es de solo lectura.')),
         li(t('Every request to the X API comes from one of your clicks. Profile pictures load from X’s picture servers when they’re shown; you can turn them off next to the zoom.', 'Cada consulta a la API de X sale de un clic tuyo. Las fotos se cargan de los servidores de imágenes de X al mostrarse; puedes apagarlas junto al zoom.')),
         li(t('Your project lives in memory until you save it. This browser only remembers the language and the theme.', 'Tu proyecto vive en memoria hasta que lo guardas. Este navegador solo recuerda el idioma y el tema.')),
-        li(t('X asks you to delete what is deleted on X, and to keep what you save up to date.', 'X pide borrar lo que se borra en X y mantener al día lo que guardas.')),
+        li(t('You can update or delete each profile’s data from its panel.', 'Puedes actualizar o eliminar los datos de cada perfil desde su panel.')),
       ),
       h(
         'p',
         { class: 'about-links' },
-        h('a', { href: 'https://docs.x.com/developer-terms/policy', target: '_blank', rel: 'noopener noreferrer' }, t('X developer policy', 'Política para desarrolladores de X')),
+        h('a', { href: 'https://docs.x.com/developer-terms/policy', target: '_blank', rel: 'noopener noreferrer' }, t('X developer terms', 'Términos para desarrolladores de X')),
         h('a', { href: '/THIRD_PARTY_LICENSES.txt', target: '_blank' }, t('Open-source licenses', 'Licencias de código abierto')),
       ),
-      h('p', { class: 'muted small' }, t('Not made by or associated with X. Offered as is, without warranty.', 'No es un producto de X ni está asociado con X. Se ofrece tal como está, sin garantías.')),
+      h('p', { class: 'muted small' }, t('Independent project under the MIT license.', 'Proyecto independiente con licencia MIT.')),
     ],
   });
 }

@@ -66,7 +66,7 @@ interface NodeRec {
   askedRing: SVGCircleElement;
   /** Colored when following and followers are far apart. */
   leanRing: SVGCircleElement;
-  /** Ripples while the app suggests highlighting it. */
+  /** Ripples while it is pending review. */
   suggestRing: SVGCircleElement;
   /** Last label placement, to avoid redundant DOM writes. */
   labelKey: string;
@@ -336,7 +336,7 @@ export class GraphRenderer {
   /** Show or hide profile pictures. */
   /** Color those whose following and followers are far apart. Shown from the next render. */
   leans = true;
-  /** Those to call attention to. Shown from the next render. */
+  /** Those pending review. Shown from the next render. */
   suggested: ReadonlySet<string> = new Set();
 
   setPhotos(on: boolean): void {
@@ -532,7 +532,7 @@ export class GraphRenderer {
         `${node.name} (${handle})`,
         own.map((c) => c.name).join(', '),
         lean && leanText(lean),
-        suggested && t('suggestion: highlight it', 'sugerencia: destacarlo'),
+        suggested && t('to review', 'por revisar'),
         node.starred && t('highlighted by you', 'destacado por ti'),
         t(`data from ${formatDateTime(node.fetchedAt)}`, `datos del ${formatDateTime(node.fetchedAt)}`),
         node.followersAt ? t(`followers requested on ${formatDateTime(node.followersAt)}`, `seguidores consultados el ${formatDateTime(node.followersAt)}`) : t('followers never requested', 'seguidores sin consultar'),

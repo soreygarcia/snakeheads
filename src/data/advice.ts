@@ -2,7 +2,7 @@ import type { Profile, Project } from './model';
 import { leanOf, postsPerDay, recentPerDay, startingPoints } from './patterns';
 import { sharedGroups, type Shared } from './shared';
 
-/** Something worth a look, or a reason not to spend on it. Always a fact the person can check. */
+/** A criterion a profile meets: an observable characteristic, or something that affects requesting its followers. */
 export type Reason =
   | { kind: 'joins'; names: string[]; ids: string[] }
   | { kind: 'link' | 'bio' | 'name' | 'day'; /** The others that have the same. */ ids: string[] }
@@ -11,7 +11,7 @@ export type Reason =
   | { kind: 'private' | 'follows-many' | 'few-followers' | 'silent' | 'huge' };
 
 export interface Advice {
-  /** What the app suggests doing, about where to look and spend. It never says who the account is. */
+  /** Which kind of criteria it meets: characteristics in `look`, or only request notes in `skip`. */
   suggest: 'highlight' | 'skip' | null;
   look: Reason[];
   skip: Reason[];
@@ -20,7 +20,7 @@ export interface Advice {
 export const FEW_FOLLOWERS = 10;
 export const HUGE_FOLLOWERS = 100_000;
 export const FAST_PER_DAY = 50;
-/** Two born the same day is common; three or more is worth seeing. */
+/** How many profiles created the same day make a group. */
 export const SAME_DAY = 3;
 
 /** What is the same for every profile, worked out once. */
@@ -44,13 +44,13 @@ function contextOf(project: Project): Context {
   return { starts: startingPoints(project), near, shared };
 }
 
-/** What tells one reason from another. One more profile sharing the same isn't a new reason; joining one more of the person's is. */
+/** What tells one criterion from another. One more profile sharing the same isn't a new one; joining one more of the person's is. */
 const reasonKey = (r: Reason): string => (r.kind === 'joins' ? `joins ${r.names.length}` : r.kind === 'renamed' ? `renamed ${r.from}` : r.kind);
 
-/** Whether the person already looked at every reason there is now. */
+/** Whether the person already reviewed every criterion it meets now. */
 export const isSeen = (p: Profile, a: Advice): boolean => !!a.look.length && a.look.every((r) => p.seen?.includes(reasonKey(r)));
 
-/** Leave it as looked at, or call attention to it again. */
+/** Mark it as reviewed, or as pending again. */
 export function markSeen(project: Project, id: string, on: boolean): void {
   const p = project.profiles.find((x) => x.id === id);
   const a = p && adviceFor(p, project);
@@ -59,7 +59,7 @@ export function markSeen(project: Project, id: string, on: boolean): void {
   else delete p.seen;
 }
 
-/** Those it suggests highlighting that the person hasn't highlighted nor left as seen. */
+/** Those that meet some criterion and aren't highlighted nor reviewed yet. */
 export function suggestedIds(project: Project, advice = allAdvice(project)): Set<string> {
   const calls = (p: Profile) => {
     const a = p.starred ? null : advice.get(p.id);
@@ -68,7 +68,7 @@ export function suggestedIds(project: Project, advice = allAdvice(project)): Set
   return new Set(project.profiles.filter(calls).map((p) => p.id));
 }
 
-/** What there is to say about each profile, all at once. */
+/** The criteria each profile meets, all at once. */
 export function allAdvice(project: Project): Map<string, Advice> {
   const context = contextOf(project);
   return new Map(project.profiles.flatMap((p) => {
@@ -77,7 +77,7 @@ export function allAdvice(project: Project): Map<string, Advice> {
   }));
 }
 
-/** Null for the main profile: there is nothing to decide about it. */
+/** Null for the main profile: the criteria are relative to it. */
 export function adviceFor(p: Profile, project: Project, { starts, near, shared }: Context = contextOf(project)): Advice | null {
   if (p.id === project.head) return null;
   const look: Reason[] = [];
@@ -90,7 +90,7 @@ export function adviceFor(p: Profile, project: Project, { starts, near, shared }
   if (before) look.push({ kind: 'renamed', from: before.username });
 
   const skip: Reason[] = [];
-  // Once its followers were paid for, saving that money is no longer a reason.
+  // Once its followers were requested, these notes no longer apply.
   if (!p.followersAt) {
     if (p.protected) skip.push({ kind: 'private' });
     if (leanOf(p) === 'follows') skip.push({ kind: 'follows-many' });

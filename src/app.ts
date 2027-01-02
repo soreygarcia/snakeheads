@@ -11,7 +11,7 @@ import { overviewLayout } from './graph/overview';
 import { GraphRenderer, leanText } from './graph/renderer';
 import { getLang, setLang, t } from './i18n';
 import { detailsFor, swatch } from './ui/details';
-import { aboutDialog, exampleDialog, addProfileDialog, noteDialog, findDialog, confirmDialog, keysDialog, keysGuide, limitsDialog, newProjectDialog, notice, passwordDialog, peopleNotice, projectDialog, saveDialog, type SaveChoice } from './ui/dialogs';
+import { aboutDialog, exampleDialog, addProfileDialog, noteDialog, findDialog, confirmDialog, keysDialog, keysGuide, limitsDialog, newProjectDialog, dataNotice, passwordDialog, responsibilityNotice, projectDialog, saveDialog, type SaveChoice } from './ui/dialogs';
 import { drawPictures, exampleProject } from './example/project';
 import { EXAMPLE_NAME, exampleAnswer, NEW_PROFILE, POSTS, postLink } from './example/world';
 import { h, isTyping, setPortal } from './ui/dom';
@@ -91,7 +91,7 @@ export class App {
   private photos = true;
   private showOverview = true;
   private legendFolded = false;
-  /** Off: only those that stand out are on the map. */
+  /** Off: the map shows the summary view. */
   private showAll = false;
   private notable = new Set<string>();
   private allButton!: HTMLButtonElement;
@@ -107,7 +107,7 @@ export class App {
   private sidesEl!: HTMLElement;
   /** Which connections of the one in the middle are on the map. */
   private side: Side | 'all' = 'all';
-  /** Suggestions ripple on the map until highlighted, unless turned off. */
+  /** Those pending review ripple on the map, unless turned off. */
   private showSuggested = true;
   private suggested = new Set<string>();
 
@@ -197,7 +197,7 @@ export class App {
           this.root.querySelector<HTMLElement>('.lang-btn')?.focus();
         } }, other.toUpperCase()),
         createThemeToggle(document.documentElement, savedTheme()).el,
-        button('bulb', t('Tips: who to ask about and how to spend less', 'Consejos: a quién consultar y cómo gastar menos'), () => this.tips()),
+        button('bulb', t('Tips: what each request brings and how to spend less', 'Consejos: qué trae cada consulta y cómo gastar menos'), () => this.tips()),
         button('info', t('About', 'Acerca de'), () => aboutDialog()),
       ),
     );
@@ -212,16 +212,13 @@ export class App {
         { class: 'welcome-card' },
         logo(56),
         h('h1', {}, 'SnakeHeads'),
-        h('p', { class: 'welcome-lead' }, t('Look at who follows whom on X, by hand, one click at a time.', 'Mira quién sigue a quién en X, a mano, un clic a la vez.')),
+        h('p', { class: 'welcome-lead' }, t('Explore, visualize and analyze social networks, relationships between accounts and patterns in data.', 'Explora, visualiza y analiza redes sociales, relaciones entre cuentas y patrones en los datos.')),
         h('div', { class: 'welcome-actions' }, h('button', { class: 'btn primary large', type: 'button', onclick: () => void this.newProject() }, icon('newMap'), t('New project', 'Proyecto nuevo')), h('button', { class: 'btn large', type: 'button', onclick: () => void this.chooseFile() }, icon('open'), t('Open file', 'Abrir archivo'))),
         h('button', { class: 'link-btn example-btn', type: 'button', onclick: () => void this.openExample() }, t('See a silly example, with no keys and no cost', 'Ver un ejemplo absurdo, sin claves y sin costo')),
-        h('button', { class: 'link-btn tips-btn', type: 'button', onclick: () => this.tips() }, t('Tips: who to ask about and how to spend less', 'Consejos: a quién consultar y cómo gastar menos')),
+        h('button', { class: 'link-btn tips-btn', type: 'button', onclick: () => this.tips() }, t('Tips: what each request brings and how to spend less', 'Consejos: qué trae cada consulta y cómo gastar menos')),
         h('p', { class: 'welcome-note' }, t('You need the keys of your own X app. Nothing is stored here: you choose where to save.', 'Necesitas las claves de tu propia app de X. Aquí no se guarda nada: tú eliges dónde guardar.')),
-        notice('info', t(
-          'Each person uses their own X keys and answers for how they use this tool. X’s rules restrict investigating its users and identifying bots without its written permission: breaking them can get your account suspended.',
-          'Cada persona usa sus propias claves de X y responde por el uso que le dé a esta herramienta. Las reglas de X restringen investigar a sus usuarios e identificar bots sin su permiso escrito: incumplirlas puede causar la suspensión de tu cuenta.',
-        ), 'warn'),
-        peopleNotice(),
+        responsibilityNotice(),
+        dataNotice(),
       ),
       h('section', { class: 'welcome-guide' }, h('h2', {}, t('How to get your X keys', 'Cómo conseguir tus claves de X')), keysGuide()),
     );
@@ -491,10 +488,10 @@ export class App {
     this.allButton.hidden = !quiet || !!post;
     this.quietButton.hidden = !quiet || this.showAll || !!post;
     this.allButton.setAttribute('aria-pressed', String(this.showAll));
-    this.allButton.title = this.showAll ? t('Leave only those that stand out', 'Dejar solo los que llaman la atención') : t(`See also ${quiet} with nothing that stands out`, `Ver también ${quiet} sin nada que llame la atención`);
+    this.allButton.title = this.showAll ? t('Back to the summary view', 'Volver a la vista resumida') : t(`See also the ${quiet} outside the summary view`, `Ver también los ${quiet} fuera de la vista resumida`);
     this.allButton.setAttribute('aria-label', this.allButton.title);
     this.allButton.replaceChildren(icon('eye', 16), this.showAll ? t('See fewer', 'Ver menos') : t('See all', 'Ver todos'), ...(this.showAll ? [] : [h('b', {}, `+${quiet}`)]));
-    this.statusEl.textContent = status + (quiet && !this.showAll ? t(' · only those that stand out', ' · solo los que llaman la atención') : '') + (asked ? t(` · followers requested for ${asked}`, ` · seguidores consultados de ${asked}`) : '') + (askedOut ? t(` · following for ${askedOut}`, ` · seguidos de ${askedOut}`) : '') + (visibility.shownDepth < this.rings ? t(' · outer ring hidden to reduce clutter', ' · anillo exterior oculto para ver mejor') : '');
+    this.statusEl.textContent = status + (quiet && !this.showAll ? t(' · summary view', ' · vista resumida') : '') + (asked ? t(` · followers requested for ${asked}`, ` · seguidores consultados de ${asked}`) : '') + (askedOut ? t(` · following for ${askedOut}`, ` · seguidos de ${askedOut}`) : '') + (visibility.shownDepth < this.rings ? t(' · outer ring hidden to reduce clutter', ' · anillo exterior oculto para ver mejor') : '');
     if (post) this.statusEl.textContent = t(`Only this post and the ${post.people.length} who reposted it`, `Solo este tuit y las ${post.people.length} personas que lo repostearon`);
     else if (this.side !== 'all') {
       const [all, name] = [sides[this.side], nodeName(whole.get(focus))];
@@ -724,8 +721,8 @@ export class App {
       ...(this.suggested.size
         ? [h(
             'div',
-            { class: 'legend-leans', hidden: this.legendFolded, title: t('Open one to see why. It stops when you highlight it or press “Already seen”.', 'Abre uno para ver por qué. Deja de brillar cuando lo destacas o pulsas “Ya lo vi”.') },
-            h('label', { class: 'legend-row' }, suggestCheck, swatch('var(--suggest)'), h('span', { class: 'legend-name' }, t('Suggested', 'Sugeridos')), h('span', { class: 'legend-count' }, h('b', {}, [...this.suggested].filter((id) => inView.has(id)).length), h('span', { class: 'legend-of' }, `/${this.suggested.size}`))),
+            { class: 'legend-leans', hidden: this.legendFolded, title: t('They meet some criterion: open one to see which. It stops when you highlight it or mark it as reviewed.', 'Cumplen algún criterio: abre uno para ver cuál. La onda se quita cuando lo destacas o lo marcas como revisado.') },
+            h('label', { class: 'legend-row' }, suggestCheck, swatch('var(--suggest)'), h('span', { class: 'legend-name' }, t('To review', 'Por revisar')), h('span', { class: 'legend-count' }, h('b', {}, [...this.suggested].filter((id) => inView.has(id)).length), h('span', { class: 'legend-of' }, `/${this.suggested.size}`))),
           )]
         : []),
     );
@@ -1040,7 +1037,7 @@ export class App {
   /** What was paid for and isn't on the map, so nobody thinks it was lost. */
   private quietText(added: string[]): string {
     const quiet = this.showAll ? 0 : added.filter((id) => !this.notable.has(id)).length;
-    return quiet ? t(` ${quiet} of the new ones don’t stand out: “See all” shows them.`, ` ${quiet} de los nuevos no llaman la atención: están en “Ver todos”.`) : '';
+    return quiet ? t(` ${quiet} of the new ones are outside the summary view: “See all” shows them.`, ` ${quiet} de los nuevos están fuera de la vista resumida: salen en “Ver todos”.`) : '';
   }
 
   private async getPeople(id: string, side: Side): Promise<void> {
@@ -1127,7 +1124,7 @@ export class App {
           return null;
         }
         if (had) {
-          // Looked for by name, so it matters to the person.
+          // Added by name, so it goes in highlighted.
           if (!had.starred && had.id !== this.project.head) this.star(had.id);
           this.focus(had.id);
           toast(t(`Nothing was requested: you already had @${had.username}, from ${formatDateTime(had.fetchedAt)}.`, `No se consultó nada: ya tenías a @${had.username}, con datos del ${formatDateTime(had.fetchedAt)}.`), undefined, 9000);

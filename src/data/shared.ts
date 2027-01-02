@@ -3,7 +3,7 @@ import { foldText } from './project';
 
 export type SharedKind = 'link' | 'bio' | 'name' | 'day' | 'tag' | 'location' | 'digits' | 'no-photo' | 'no-banner';
 
-/** Profiles that have something exactly in common. A fact to look at, not a conclusion. */
+/** Profiles that have something exactly in common. */
 export interface Shared {
   kind: SharedKind;
   /** What they share, as one of them has it. Empty for the last three kinds. */

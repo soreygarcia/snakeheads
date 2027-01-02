@@ -7,7 +7,7 @@ import { h } from './dom';
 import { formatNumber } from './format';
 import { face, traitName } from './people';
 
-/** Where the person left the list, to go on from there after looking at someone. */
+/** Where the person left the list, to go on from there after opening someone. */
 export interface QuietState {
   search: string;
   scroll: number;
@@ -47,7 +47,7 @@ export function quietDialog(profiles: Profile[], photos: boolean, state: QuietSt
     title: t('Hidden from the map', 'Ocultos en el mapa'),
     className: 'quiet-dialog',
     initialFocus: search,
-    body: [h('p', { class: 'muted small' }, t('Nothing about them stands out so far. Press one to open it: you already have it, so it costs nothing.', 'Por ahora no tienen nada que llame la atención. Pulsa uno para abrirlo: ya lo tienes, así que no cuesta nada.')), h('div', { class: 'place-tools' }, search, count), list],
+    body: [h('p', { class: 'muted small' }, t('Profiles outside the summary view. Press one to open it: you already have it, so it costs nothing.', 'Perfiles fuera de la vista resumida. Pulsa uno para abrirlo: ya lo tienes, así que no cuesta nada.')), h('div', { class: 'place-tools' }, search, count), list],
   });
   list.scrollTop = state.scroll;
 }

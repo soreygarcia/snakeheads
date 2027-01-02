@@ -18,14 +18,14 @@ const kinds = (project: Project, id: string) => {
   return [a.suggest, a.look.map((r) => r.kind), a.skip.map((r) => r.kind)];
 };
 
-describe('suggestions', () => {
-  it('say nothing about the main profile or an ordinary one', () => {
+describe('criteria', () => {
+  it('are empty for the main profile and for one that meets none', () => {
     const project = sample(user('2'));
     expect(about(project, '1')).toBeNull();
     expect(kinds(project, '2')).toEqual([null, [], []]);
   });
 
-  it('suggest skipping what would cost and tell little', () => {
+  it('note what affects requesting its followers', () => {
     const project = sample(user('2', { followers: 2, following: 900 }), user('3', { protected: true }), user('4', { followers: 200_000 }), user('5', { posts: 0 }), user('6', { followers: null, following: null, posts: null }));
     expect(kinds(project, '2')).toEqual(['skip', [], ['follows-many', 'few-followers']]);
     expect([kinds(project, '3')[2], kinds(project, '4')[2], kinds(project, '5')[2]]).toEqual([['private'], ['huge'], ['silent']]);
@@ -34,7 +34,7 @@ describe('suggestions', () => {
     expect(kinds(project, '2')[0]).toBeNull();
   });
 
-  it('suggest highlighting what stands out, even when its followers are not worth paying', () => {
+  it('list observable characteristics, also next to request notes', () => {
     const project = sample(user('2', { bio: 'Same words here', followers: 1 }), user('3', { bio: 'same  WORDS here' }), user('4', { posts: 400_000 }), user('5'));
     expect(kinds(project, '2')).toEqual(['highlight', ['bio'], ['few-followers']]);
     expect(about(project, '2')!.look).toEqual([{ kind: 'bio', ids: ['3'] }]);
@@ -46,7 +46,7 @@ describe('suggestions', () => {
     expect(about(project, '5')!.look[1]).toEqual({ kind: 'renamed', from: 'user_5' });
   });
 
-  it('call attention only until the person highlights them', () => {
+  it('leave profiles to review only until the person highlights them', () => {
     const project = sample(user('2', { bio: 'Same words here' }), user('3', { bio: 'Same words here' }), user('4', { followers: 1 }), user('5'));
     expect([...suggestedIds(project)].sort()).toEqual(['2', '3']);
     project.profiles.find((p) => p.id === '3')!.starred = true;

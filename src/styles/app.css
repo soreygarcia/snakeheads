@@ -3217,7 +3217,7 @@ body.has-map .welcome {
   }
 }
 
-/* Why something stands out, in the list: the same colors as on the map. */
+/* Criteria a value meets, in the list: the same colors as on the map. */
 .mark-value {
   --mark: var(--suggest);
   position: relative;

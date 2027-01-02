@@ -1,6 +1,6 @@
 import { splitMentions } from '../data/project';
 import { pageOf, type Category, type Past, type Profile, type Settings, type Side } from '../data/model';
-import { isSeen, type Advice, type Reason } from '../data/advice';
+import { FEW_FOLLOWERS, HUGE_FOLLOWERS, isSeen, type Advice, type Reason } from '../data/advice';
 import { leanOf, type ChartId } from '../data/patterns';
 import { amplified, totalOf } from '../data/extras';
 import { hasDefaultPhoto } from '../data/shared';
@@ -42,9 +42,9 @@ export interface DetailsHost {
   /** Turn a category on or off; null removes them all. */
   onCategory(id: string, category: string | null | 'new'): void;
   onStar(id: string): void;
-  /** What the app suggests about it, if anything. */
+  /** The criteria it meets, if any. */
   advice: Advice | null;
-  /** Leave the suggestion as looked at, or not. */
+  /** Mark it as reviewed, or not. */
   onSeen(id: string, on: boolean): void;
   onDelete(id: string): void;
   /** Note a connection the person saw. */
@@ -101,7 +101,7 @@ export function detailsFor(p: Profile, graph: GraphIndex, host: DetailsHost): HT
   photo?.addEventListener('error', () => photo.replaceWith(blank));
   const lean = leanOf(p);
   const stat = (n: number | null, label: string, page?: Page) => h('div', { class: 'stat' }, h('dd', {}, formatNumber(n)), h('dt', {}, page ? pageLink(p, page, 'stat-link', label) : label));
-  const notes = h('textarea', { class: 'input notes', rows: '4', maxlength: '20000', placeholder: t('What do you notice? Only you write here.', '¿Qué notas? Aquí solo escribes tú.') });
+  const notes = h('textarea', { class: 'input notes', rows: '4', maxlength: '20000', placeholder: t('Your notes about this profile', 'Tus notas sobre este perfil') });
   notes.value = p.notes;
   notes.addEventListener('input', () => host.onNotes(p.id, notes.value));
   notes.addEventListener('blur', () => host.onNotesDone());
@@ -122,7 +122,7 @@ export function detailsFor(p: Profile, graph: GraphIndex, host: DetailsHost): HT
     ),
     p.bio.trim() ? h('div', { class: 'details-description' }, ...bioWithLinks(p, host)) : h('p', { class: 'details-description empty' }, t('No biography.', 'Sin biografía.')),
     h('dl', { class: 'stats' }, stat(p.followers, t('Followers', 'Seguidores'), 'followers'), stat(p.following, t('Following', 'Seguidos'), 'following'), stat(p.posts, t('Posts', 'Publicaciones'), 'profile')),
-    lean ? h('p', { class: 'details-meta' }, swatch(`var(--lean-${lean})`), ' ', leanText(lean), '. ', h('span', { class: 'muted' }, t('A clue, not a proof.', 'Es una pista, no una prueba.'))) : null,
+    lean ? h('p', { class: 'details-meta' }, swatch(`var(--lean-${lean})`), ' ', leanText(lean), '.') : null,
     p.extra ? h('dl', { class: 'stats' }, stat(p.extra.likes, t('Likes given', 'Likes que ha dado')), stat(p.extra.media, t('Photos and videos', 'Fotos y videos'), 'media'), stat(p.extra.listed, t('Lists it is in', 'Listas en que está'))) : null,
     p.createdAt ? h('p', { class: 'details-meta' }, t(`On X since ${formatDate(p.createdAt)}`, `En X desde el ${formatDate(p.createdAt)}`)) : null,
     h(
@@ -163,7 +163,7 @@ function postingSection(p: Profile, host: DetailsHost): HTMLElement | null {
     tweets
       ? row(t('Latest tweets:', 'Últimos tuits:'), p.tweetsAt!, t(`${kinds('repost')} reposts, ${kinds('reply')} answers, ${kinds('quote')} quotes and ${kinds('post')} of its own`, `${kinds('repost')} reposts, ${kinds('reply')} respuestas, ${kinds('quote')} citas y ${kinds('post')} propios`),
           h('ul', { class: 'chips' }, ...amplified([p]).slice(0, 5).map((x) => h('li', {}, h('button', { class: 'chip', type: 'button', onclick: () => host.onMention(x.name) }, `@${x.name}`, h('span', { class: 'muted' }, x.tweets))))),
-          see('amplified', t('See who it amplifies', 'Ver a quién amplifica')))
+          see('amplified', t('See its interactions', 'Ver sus interacciones')))
       : null,
     lists ? row(t('Lists:', 'Listas:'), p.listsAt!, lists.length ? lists.slice(0, 3).map((x) => x.name).join(', ') + (lists.length > 3 ? t(` and ${lists.length - 3} more`, ` y ${lists.length - 3} más`) : '') : t('none', 'ninguna'), lists.length ? see('lists', t('See lists in common', 'Ver listas en común')) : null) : null,
   );
@@ -183,17 +183,17 @@ export function reasonText(r: Reason): string {
     case 'day':
       return t(`Created the same day as ${r.ids.length} others on your map.`, `Creada el mismo día que otras ${r.ids.length} de tu mapa.`);
     case 'rhythm':
-      return t(`It posts a lot: about ${formatNumber(Math.round(r.perDay))} a day.`, `Publica muchísimo: cerca de ${formatNumber(Math.round(r.perDay))} al día.`);
+      return t(`About ${formatNumber(Math.round(r.perDay))} posts a day.`, `Cerca de ${formatNumber(Math.round(r.perDay))} publicaciones al día.`);
     case 'renamed':
       return t(`It changed its username: it was @${r.from}.`, `Cambió de usuario: antes era @${r.from}.`);
     case 'private':
       return t('It’s private: X doesn’t share its followers.', 'Es privada: X no comparte sus seguidores.');
     case 'follows-many':
-      return t('It follows many accounts and almost nobody follows it.', 'Sigue a muchas cuentas y casi nadie la sigue.');
+      return t('It follows at least 10 times more accounts than follow it.', 'Sigue al menos 10 veces más cuentas de las que la siguen.');
     case 'few-followers':
-      return t('It has very few followers to look at.', 'Tiene muy pocos seguidores para mirar.');
+      return t(`It has fewer than ${FEW_FOLLOWERS} followers.`, `Tiene menos de ${FEW_FOLLOWERS} seguidores.`);
     case 'huge':
-      return t('It has so many followers that getting a few would tell little.', 'Tiene tantos seguidores que traer unos pocos diría casi nada.');
+      return t(`It has ${formatNumber(HUGE_FOLLOWERS)} followers or more: each request brings a small part of them.`, `Tiene ${formatNumber(HUGE_FOLLOWERS)} seguidores o más: cada consulta trae una parte pequeña del total.`);
     case 'silent':
       return t('It has no posts.', 'No tiene publicaciones.');
   }
@@ -224,25 +224,22 @@ export function reasonItem(r: Reason, graph: GraphIndex, onSelect: (id: string) 
   return h('li', {}, r.kind === 'joins' ? t(`It connects ${people.length} of your profiles:`, `Conecta ${people.length} de tus perfiles:`) : reasonText(r), list);
 }
 
-/** A suggestion about where to look and spend, always with its reasons. */
+/** The criteria it meets, and what to know before requesting its followers. */
 function adviceBox(p: Profile, graph: GraphIndex, host: DetailsHost): HTMLElement | null {
   const a = host.advice;
   if (!a) return null;
   const list = (reasons: Reason[]) => h('ul', {}, ...reasons.map((r) => reasonItem(r, graph, host.onSelect)));
   const box = (kind: string, title: string, ...children: Child[]) => h('section', { class: `advice ${kind}` }, h('h3', {}, title), ...children);
-  const note = h('p', { class: 'field-hint' }, t('Only about where to look and spend. It doesn’t say who the account is.', 'Solo es sobre dónde mirar y gastar. No dice quién es la cuenta.'));
   if (a.suggest === 'highlight') {
     const seen = isSeen(p, a);
     const button = p.starred
       ? null
-      : h('button', { class: 'btn small seen-btn', type: 'button', title: seen ? undefined : t('It stops glowing on the map. It will again if there is a new reason.', 'Deja de brillar en el mapa. Volverá a hacerlo si aparece una razón nueva.'), onclick: () => host.onSeen(p.id, !seen) }, icon(seen ? 'undo' : 'check', 15), seen ? t('Call attention again', 'Volver a señalarlo') : t('Already seen', 'Ya lo vi'));
-    return box(seen && !p.starred ? 'none' : 'look', p.starred ? t('Highlighted: worth looking at', 'Destacado: vale la pena mirarlo') : seen ? t('You already looked at it', 'Ya lo viste') : t('Suggestion: highlight it', 'Sugerencia: destacarlo'), list(a.look), a.skip.length ? h('div', {}, h('p', { class: 'advice-but' }, t('But think twice before paying for its followers:', 'Pero piénsalo antes de pagar por sus seguidores:')), list(a.skip)) : null, note, button);
+      : h('button', { class: 'btn small seen-btn', type: 'button', title: seen ? undefined : t('It loses its ripple on the map until it meets a new criterion.', 'Deja de llevar la onda en el mapa hasta que cumpla un criterio nuevo.'), onclick: () => host.onSeen(p.id, !seen) }, icon(seen ? 'undo' : 'check', 15), seen ? t('Mark as to review', 'Marcar por revisar') : t('Mark as reviewed', 'Marcar como revisado'));
+    return box(seen && !p.starred ? 'none' : 'look', seen && !p.starred ? t('Reviewed', 'Revisado') : t('Observed characteristics', 'Características observadas'), list(a.look), a.skip.length ? h('div', {}, h('p', { class: 'advice-but' }, t('About requesting its followers:', 'Sobre consultar sus seguidores:')), list(a.skip)) : null, button);
   }
   if (a.suggest === 'skip')
-    return p.starred
-      ? box('none', t('You highlighted it. Before paying for its followers:', 'Tú lo destacaste. Antes de pagar por sus seguidores:'), list(a.skip), note)
-      : box('skip', t('Suggestion: ignore it for now', 'Sugerencia: ignorarlo por ahora'), list(a.skip), note);
-  return p.starred ? null : box('none', t('No suggestion', 'Sin sugerencia'), h('p', { class: 'field-hint' }, t('Nothing stands out with what you have so far.', 'Con lo que tienes hasta ahora, nada llama la atención.')));
+    return box(p.starred ? 'none' : 'skip', t('About requesting its followers', 'Sobre consultar sus seguidores'), list(a.skip));
+  return p.starred ? null : box('none', t('Observed characteristics', 'Características observadas'), h('p', { class: 'field-hint' }, t('It meets none of the criteria with the data in this project.', 'No cumple ninguno de los criterios con los datos de este proyecto.')));
 }
 
 /** The rest of what X said. Links are only text: opening an unknown one is the person's decision. */

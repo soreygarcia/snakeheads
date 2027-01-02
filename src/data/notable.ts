@@ -4,9 +4,9 @@ import type { Project } from './model';
 import { leanOf, startingPoints } from './patterns';
 
 /**
- * Who is worth a place on the map: those that shine, those the person did
- * something with, and whoever joins the accounts looked into. The rest stay in
- * the project, one click away.
+ * Who is in the summary view of the map: those that meet a criterion, those the
+ * person did something with, and whoever joins the accounts requested. The rest
+ * stay in the project, one click away.
  */
 export function notableIds(project: Project, advice: Map<string, Advice>, suggested: Set<string>, graph: GraphIndex): Set<string> {
   const starts = startingPoints(project).map((s) => s.id);
@@ -14,7 +14,7 @@ export function notableIds(project: Project, advice: Map<string, Advice>, sugges
   if (project.head) keep.add(project.head);
   for (const p of project.profiles) {
     const lean = leanOf(p);
-    // Following many isn't enough for an account that nobody follows or that never posted.
+    // Following many counts only for accounts with followers and posts.
     const shines = lean === 'followed' || (lean === 'follows' && !!p.followers && p.posts !== 0);
     const joins = advice.get(p.id)?.look.some((r) => r.kind === 'joins');
     if (shines || joins || p.starred || p.categories.length || p.notes.trim()) keep.add(p.id);

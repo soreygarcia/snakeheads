@@ -101,16 +101,16 @@ export function galleryView(s: Stage): HTMLElement {
   return h('div', { class: 'cards' }, ...list.map((p) => h('article', { class: 'card', 'data-id': p.id }, heading(p, s), colors(p, s), h('p', { class: 'card-bio' }, p.bio.trim() || h('span', { class: 'muted' }, t('No biography.', 'Sin biografía.'))))));
 }
 
-/** The suggested ones, one at a time. */
+/** Those to review, one at a time. */
 export function pendingView(s: Stage, at: number, move: (to: number) => void): HTMLElement {
   const list = s.seen.filter((p) => s.data.suggested.has(p.id));
-  if (!list.length) return empty(t('Nothing left to look at: every suggestion is highlighted or already seen.', 'No queda nada por mirar: ya destacaste o viste todas las sugerencias.'));
+  if (!list.length) return empty(t('Nothing left to review: all of them are highlighted or reviewed.', 'No queda nada por revisar: todos están destacados o revisados.'));
   const i = at % list.length;
   const p = list[i];
   return h(
     'div',
     { class: 'review' },
-    h('p', { class: 'muted small', 'aria-live': 'polite' }, t(`${i + 1} of ${list.length} to look at`, `${i + 1} de ${list.length} por mirar`)),
+    h('p', { class: 'muted small', 'aria-live': 'polite' }, t(`${i + 1} of ${list.length} to review`, `${i + 1} de ${list.length} por revisar`)),
     fullCard(
       p,
       s,
@@ -120,7 +120,7 @@ export function pendingView(s: Stage, at: number, move: (to: number) => void): H
       'div',
       { class: 'review-actions' },
       h('button', { class: 'btn primary review-star', type: 'button', onclick: () => s.onStar(p.id) }, icon('star', 16), t('Highlight', 'Destacar')),
-      h('button', { class: 'btn review-seen', type: 'button', onclick: () => s.onSeen(p.id) }, icon('check', 16), t('Already seen', 'Ya lo vi')),
+      h('button', { class: 'btn review-seen', type: 'button', onclick: () => s.onSeen(p.id) }, icon('check', 16), t('Mark as reviewed', 'Marcar como revisado')),
       list.length > 1 ? h('button', { class: 'btn review-next', type: 'button', onclick: () => move((i + 1) % list.length) }, t('Next', 'Siguiente'), icon('forward', 16)) : null,
     ),
   );
@@ -231,7 +231,7 @@ export function alikeView(s: Stage): HTMLElement {
       return { id: `hub-${i}`, label: shorten(value), kind: 'hub', title: t(`${value}: ${g.ids.length} profiles`, `${value}: ${g.ids.length} perfiles`), on, press: (e) => s.choose(g.ids, on, e) };
     }),
   ];
-  return h('div', {}, network(dots, links, s.width, Math.max(260, s.height - (left ? 34 : 8)), s.data.photos, t('Map of what is alike', 'Mapa de parecidos')), left ? h('p', { class: 'muted small' }, t(`${left} more things in common don’t fit here: see “In common”.`, `${left} cosas más en común no caben aquí: míralas en “En común”.`)) : null);
+  return h('div', {}, network(dots, links, s.width, Math.max(260, s.height - (left ? 34 : 8)), s.data.photos, t('Map of things in common', 'Mapa de coincidencias')), left ? h('p', { class: 'muted small' }, t(`${left} more things in common don’t fit here: see “In common”.`, `${left} cosas más en común no caben aquí: míralas en “En común”.`)) : null);
 }
 
 export const traitName = (id: RateId): string =>
@@ -295,7 +295,7 @@ export function groupsView(s: Stage): HTMLElement {
         h('tbody', {}, ...rows.map((r) => h('tr', {}, h('th', { scope: 'row' }, h('button', { class: 'link-btn', type: 'button', onclick: () => s.onSelect(r.id) }, r.name), h('span', { class: 'muted small' }, t(`${r.count} followers`, `${r.count} seguidores`))), ...RATES.map((id) => cell(r, id))))),
       ),
     ),
-    h('p', { class: 'muted small' }, t('They are the followers you got, not all the ones each account has: a difference is a clue to look closer.', 'Son los seguidores que trajiste, no todos los que tiene cada cuenta: una diferencia es una pista para mirar más.')),
+    h('p', { class: 'muted small' }, t('Percentages of the followers you got, not of all the ones each account has.', 'Porcentajes de los seguidores que trajiste, no de todos los que tiene cada cuenta.')),
   );
 }
 
